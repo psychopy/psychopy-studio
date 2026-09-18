@@ -7,6 +7,7 @@
     import SavePrompt from "./SavePrompt.svelte";
     import { FindDialog } from "$lib/dialogs/find/index.js";
     import { DeviceManagerDialog } from "$lib/dialogs/deviceManager/index.js"
+    import NewProjectDlg from '$lib/dialogs/newProject/NewProjectDlg.svelte';
     import { Button, SwitchButton } from '$lib/ui/button';
     import { UserCtrl, ProjectCtrl } from '$lib/pavlovia';
     import MonitorCenterDlg from '$lib/dialogs/monitorCenter/MonitorCenterDlg.svelte';
@@ -16,6 +17,7 @@
     let current = getContext("current");
 
     let show = $state({
+        newProjectDlg: false,
         findDlg: false,
         deviceMgrDlg: false,
         monitorCenterDlg: false,
@@ -46,6 +48,16 @@
     
     <RibbonSection label={translate("File")} icon="/icons/rbn-file.svg">
         <Button
+            icon="/icons/btn-new.svg"
+            tooltip={translate("New project")}
+            onclick={evt => show.newProjectDlg = true}
+            ghost
+            tight
+        />
+        <NewProjectDlg
+            bind:shown={show.newProjectDlg}
+        />
+        <Button 
             icon="/icons/btn-new.svg" 
             tooltip={translate("New file")} 
             action="new"
