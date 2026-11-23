@@ -39,7 +39,7 @@
         {/if}
     {/snippet}
     {#if current.experiment !== null}
-        {#each current.experiment.routines as routine}
+        {#each current.experiment.routines as routine, i}
             <NotebookPage 
                 bind:selected={
                     () => current.tab === routine.id,
@@ -54,6 +54,7 @@
                 data={routine}
                 data-testid={routine.name}
                 data-testclass={routine instanceof Routine ? "routine" : "standalone-routine"}
+                initial={i===0}
             >
                 {#if routine instanceof Routine}
                     <RoutineCanvas routine={routine} />
