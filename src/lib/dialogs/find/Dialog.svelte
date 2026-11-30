@@ -3,7 +3,8 @@
     import { Icon } from "$lib/ui/icon";
     import { SearchCtrl } from "$lib/ui/input";
     import { Dialog } from "$lib/ui/dialog";
-    import { current } from "../../../routes/builder/globals.svelte";
+    import { Breadcrumbs } from "$lib/ui/breadcrumbs";
+    import { getContext } from "svelte";
     import { translate } from "$lib/translation";
 
     let {
@@ -14,6 +15,7 @@
     } = $props();
 
     let searchTerm = $state("");
+    let current = getContext("current");
 
     let results = $derived(
         current.experiment.search(searchTerm, params.useRegex, params.caseSensitive)
@@ -66,66 +68,18 @@
             <div
                 class=result-item
             >
-                <div class=item-breadcrumbs>
-                    {#if result.breadcrumbs.loop}
-                        <Button 
-                            label={result.breadcrumbs.loop.name}
-                            onclick={(evt) => {
-                                // open loop dialog
-                                current.dialog = result.breadcrumbs.loop.id
-                                // close this dialog
-                                shown = false;
-                            }}
-                            tight
-                        />
-                    {/if}
-                    {#if result.breadcrumbs.routine}
-                        <Button 
-                            label={result.breadcrumbs.routine.name}
-                            onclick={(evt) => {
-                                // navigate to routine
-                                current.tab = result.breadcrumbs.routine.id
-                                // close this dialog
-                                shown = false;
-                            }}
-                            tight
-                        />
-                    {/if}
-                    {#if result.breadcrumbs.component}
-                        <Icon 
-                            src="/icons/sym-arrow-right.svg"
-                            size=".5rem"
-                        />
-                        <Button 
-                            label={
-                                ["RoutineSettingsComponent", "SettingsComponent"].includes(result.breadcrumbs.component.tag)
-                                ? "settings"
-                                : result.breadcrumbs.component.name
-                            }
-                            onclick={(evt) => {
-                                // navigate to routine (if any)
-                                if (result.breadcrumbs.component.routine) {
-                                    current.tab = result.breadcrumbs.component.routine.id
-                                }
-                                // open component dialog
-                                current.dialog = result.breadcrumbs.component.id
-                                // close this dialog
-                                shown = false;
-                            }}
-                            tight
-                        />
-                    {/if}
-                    {#if result.breadcrumbs.param}
-                        <Icon 
-                            src="/icons/sym-arrow-right.svg"
-                            size=".5rem"
-                        />
-                        {result.breadcrumbs.param.name}
-                    {/if}
-                </div>
                 <pre class=item-content>
 <span class=elipsis-before>{result.text.before.slice(-contextLength.surround-contextLength.elipsis, -contextLength.surround)}</span>{result.text.before.slice(-contextLength.surround)}<b>{result.text.text}</b>{result.text.after.slice(0, contextLength.surround)}<span class=elipsis-after>{result.text.after.slice(contextLength.surround, contextLength.surround+contextLength.elipsis)}</span>
                 </pre>
+                <footer>
+                    <Breadcrumbs 
+                        param={result.breadcrumbs.param.name}
+                        element={result.breadcrumbs.loop?.name || result.breadcrumbs.component?.name}
+                        routine={result.breadcrumbs.routine?.name}
+                        experiment={current.experiment.file.file}
+                        onnavigate={(evt, target) => shown = false}
+                    />
+                </footer>
             </div>
             {/each}
         </div>
@@ -160,14 +114,9 @@
         display: grid;
         grid-template-rows: [breadcrumbs] min-content [content] min-content [end];
     }
-    .result-item .item-breadcrumbs {
-        grid-row-start: breadcrumbs;
-
-        display: flex;
-        flex-direction: row;
-        gap: .5rem;
-        margin: .5rem 0;
-        align-items: center;
+    .result-item footer {
+        border-top: 1px solid var(--overlay);
+        padding-top: .5rem;
     }
 
     .result-item .item-content {

@@ -115,6 +115,101 @@ export async function newWindow(target = null, show = true, fullscreen = false) 
 
 
 /**
+ * Wait for a window to finish loading a file, using the frame details it sends via
+ * `electron.state.updateFrame`
+ *
+ * @param {number|string} id ID of the window to wait for
+ * @param {string} file Absolute path of the file to wait for
+ * @returns {Promise<void>} Resolves once the file has loaded; rejects if the window finishes
+ * loading without the file being open (i.e. loading failed) or the window closes
+ */
+function waitForFile(id, file) {
+  let promise = Promise.withResolvers()
+  // has the window started loading this file yet?
+  let started = false
+  // define function to stop listening and settle the promise
+  let finish = (settle, value) => {
+    state.events.off("update", onUpdate)
+    state.events.off("close", onClose)
+    settle(value)
+  }
+  // define function to check the window's state to see whether it's finished loading
+  let check = () => {
+    let frame = state.state.frames[id]
+    if (!frame) {
+      return
+    }
+    if (frame.files.some(
+      item => item && path.resolve(item) === file
+    )) {
+      if (frame.loading) {
+        // file is loading
+        started = true
+      } else {
+        // file is loaded
+        finish(promise.resolve)
+      }
+    } else if (started && !frame.loading) {
+      // was loading the file, but has stopped without it being open
+      finish(promise.reject, new Error(`Window ${id} failed to load ${file}`))
+    }
+  }
+  // assign check function to window update
+  let onUpdate = (updated) => {
+    if (String(updated) === String(id)) {
+      check()
+    }
+  }
+  state.events.on("update", onUpdate)
+  // assign finish function to close event
+  let onClose = (closed) => {
+    if (String(closed) === String(id)) {
+      finish(promise.reject, new Error(`Window ${id} closed before ${file} loaded`))
+    }
+  }
+  state.events.on("close", onClose)
+  // check now, in case the file is already loaded
+  check()
+
+  return promise.promise
+}
+
+
+/**
+ * Navigate to an element of an experiment in Builder, from any window: finds the Builder window
+ * with the given file open (or opens one with it if there isn't one), waits for the file to load,
+ * then sends a `navigate` message to that window and focuses it
+ *
+ * @param {string} file Path of the experiment file containing the element
+ * @param {string} element Reference to the element, passed as-is to the Builder window's
+ * `navigate` listener
+ * @returns {Promise<number|string>} ID of the Builder window navigated
+ */
+export async function navigateTo(file, element) {
+  file = path.resolve(file)
+  // look for a Builder window which already has this file open (or is loading it)
+  let id = Object.keys(state.state.frames).find(
+    key => state.state.frames[key].view === "builder" &&
+      windows[key] && !windows[key].isDestroyed() &&
+      state.state.frames[key].files.some(
+        item => item && path.resolve(item) === file
+      )
+  )
+  // if there isn't one, open one with this file
+  if (id === undefined) {
+    id = await newWindow(`builder?fileOpen=${encodeURIComponent(file)}`)
+  }
+  // wait for the file to load, so the window's experiment is available
+  await waitForFile(id, file)
+  // send navigate request and bring window to the front
+  windows[id].webContents.send("navigate", element)
+  windows[id].focus()
+
+  return id
+}
+
+
+/**
  * Create a menu from template received from the frontend
  * 
  * @param {array} template Same as for Menu.buildFromTemplate, but with a frontend callback ID 

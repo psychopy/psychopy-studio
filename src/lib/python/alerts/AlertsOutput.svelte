@@ -1,9 +1,8 @@
 <script>
-    import { Button } from "$lib/ui/button";
+    import Alert from "./Alert.svelte";
     import { python } from "$lib/globals.svelte";
-    import { getContext, onMount } from "svelte";
-    import { fly } from "svelte/transition";
-    import { translate } from "$lib/translation";
+    import { onMount } from "svelte";
+
 
     /**
      * @typedef {Object} Alert
@@ -21,6 +20,7 @@
      * @property {(message: Alert) => boolean} filter Function to filter arrays by (accepts all if unspecified)
      * @property {Snippet} [ctrls] Snippet containing any controls to draw on this control
      * @property {boolean} subscribe Subscribe to alerts when this component mounts
+     * @property {(evt: PointerEvent, target: string) => {}} onnavigate Function to call when a breadcrumb is clicked on
      * 
      * @type {Props}
      */
@@ -28,7 +28,8 @@
         alerts=$bindable(),
         filter=(message) => true,
         ctrls=undefined,
-        subscribe=false
+        subscribe=false,
+        onnavigate=(evt, target) => {}
     } = $props()
 
     // filter alerts array
@@ -64,20 +65,14 @@
 <div class=alerts-output>
     <div class=alerts-array>
         {#each filteredAlerts as message}
-            <div class=alert transition:fly>
-                <h3>{translate("{} Alert").replace("{}", message.cat)}</h3>
-                <code class=alert-code>
-                    #{message.code}
-                </code>
-                <span class=alert-msg>
-                    {message.msg}
-                </span>
-                <a 
-                    href="https://docs.psychopy.org/alerts/{message.code}.html"
-                    style:grid-column-start=content
-                    target="_blank"
-                >{translate("More info")}</a>
-            </div>
+            <Alert 
+                code={message.code}
+                message={message.msg}
+                category={message.cat}
+                file={message.file}
+                element={message.name}
+                onnavigate={onnavigate}
+            />
         {/each}
     </div>
     {#if ctrls}
@@ -116,22 +111,5 @@
         flex-grow: 1;
         gap: .5rem;
         padding: 1rem;
-    }
-
-    .alert {
-        display: grid;
-        gap: .5rem;
-        grid-template-columns: [content] 1fr [code] min-content;
-        background-color: var(--base);
-        border: 1px solid var(--overlay);
-        padding: 1rem;
-        border-radius: .5rem;
-    }
-    .alert h3 {
-        margin-top: 0;
-        margin-bottom: .5rem;
-    }
-    .alert-code {
-        opacity: 50%;
     }
 </style>

@@ -35,12 +35,19 @@
     // listen for messages from other windows
     if (electron) {
         onMount(() => {
+            let listeners = []
             // for opening files via another window
-            let unlisten = electron.windows.listen("fileOpen", (evt, file) => callbacks.openFile.fcn(file))
+            listeners.push(
+                electron.windows.listen("fileOpen", (evt, file) => callbacks.openFile.fcn(file))
+            )
+            // for navigating via another window
+            listeners.push(
+                electron.windows.listen("navigate", (evt, element) => current.navigate(element))
+            )
             // mark ready (only once listening, so no files are missed)
             electron.windows.emit("ready", true)
 
-            return unlisten
+            return () => listeners.forEach(unlisten => unlisten())
         })
     }
 
@@ -51,7 +58,9 @@
             electron.state.updateFrame(
                 {
                     // if still loading a file, store that file rather than the blank experiment
-                    files: [(current.experiment?.loading || current.experiment?.file)?.file]
+                    files: [(current.experiment?.loading || current.experiment?.file)?.file],
+                    // is a file still loading? (lets other windows wait for it to finish)
+                    loading: Boolean(current.experiment?.loading)
                 }
             )
         })
