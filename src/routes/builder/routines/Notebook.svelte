@@ -98,6 +98,7 @@
             >
                 <AlertsOutput 
                     bind:alerts={current.experiment.alerts.all}
+                    onnavigate={(evt, target) => show.alertsDlg = false}
                 />
             </Dialog>
         </div>
