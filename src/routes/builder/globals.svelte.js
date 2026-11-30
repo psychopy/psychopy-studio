@@ -25,10 +25,14 @@ class BuilderState {
     /** @type {string|undefined} ID of the Routine whose tab is selected in the Routines panel */
     tab = $state(undefined)
     /**
-     * @type {string|undefined} ID of the element (Component, Loop or settings) being edited in a
-     * params dialog
+     * @type {string|undefined} ID of the element (Component, Loop or settings) whose params dialog
+     * was most recently opened (set `dialogShown` to show it)
      */
     dialog = $state(undefined)
+    /**
+     * @type {boolean} Whether the params dialog is shown
+     */
+    dialogShown = $state.raw(false)
     /**
      * @type {Component|Routine|StandaloneRoutine|LoopInitiator|LoopTerminator|undefined} Element
      * currently being dragged, if any: a Component within a Routine, or a Routine or Loop within
@@ -63,7 +67,7 @@ class BuilderState {
     /**
      * Navigate to an element by name, selecting its Routine's tab and/or opening its params
      * dialog as appropriate. Names are for references from outside (e.g. alerts, other windows),
-     * within this window just set `tab`/`dialog` to the element's id.
+     * within this window just set `tab`/`dialog` to the element's ID (and `dialogShown` to true).
      *
      * @param {string} name Name of the Routine, Component or Loop to navigate to
      */
@@ -83,6 +87,7 @@ class BuilderState {
                 this.tab = element.routine.id
             }
             this.dialog = element.id
+            this.dialogShown = true
         }
     }
 }

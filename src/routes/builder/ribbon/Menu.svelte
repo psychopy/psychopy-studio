@@ -187,7 +187,10 @@
         <MenuItem 
             label={translate("Experiment settings...")}
             icon="/icons/btn-settings.svg"
-            onclick={evt => current.dialog = current.experiment.settings.id}
+            onclick={evt => {
+                current.dialog = current.experiment.settings.id
+                current.dialogShown = true
+            }}
             disabled={!current.experiment.settings}
         />
 

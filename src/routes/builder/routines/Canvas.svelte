@@ -36,7 +36,10 @@
             label={translate("Routine settings")}
             icon="/icons/btn-settings.svg"
             tooltip={translate("Edit settings for this Routine")}
-            onclick={() => current.dialog = routine.settings.id}
+            onclick={() => {
+                current.dialog = routine.settings.id
+                current.dialogShown = true
+            }}
             horizontal 
         />
     </div>

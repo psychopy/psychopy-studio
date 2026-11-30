@@ -125,12 +125,7 @@
         {#if current.dialogElement}
             <ParamsDialog 
                 element={current.dialogElement}
-                bind:shown={
-                    () => true,
-                    (value) => {
-                        if (!value) current.dialog = undefined
-                    }
-                } 
+                bind:shown={current.dialogShown}
             />
         {/if}
     {/key}

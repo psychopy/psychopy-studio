@@ -137,7 +137,10 @@
         <Button
             icon="/icons/btn-settings.svg" 
             tooltip={translate("Experiment settings")} 
-            onclick={(evt) => current.dialog = current.experiment.settings.id}
+            onclick={(evt) => {
+                current.dialog = current.experiment.settings.id
+                current.dialogShown = true
+            }}
             disabled={!current.experiment.settings}
             data-testid="experiment-settings-btn"
             ghost

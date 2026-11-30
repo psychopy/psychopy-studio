@@ -91,7 +91,10 @@
         <MenuItem
             icon="/icons/btn-edit.svg"
             label={translate("Routine settings")}
-            onclick={evt => current.dialog = element.settings.id}
+            onclick={evt => {
+                current.dialog = element.settings.id
+                current.dialogShown = true
+            }}
         />
     {/if}
     <MenuItem

@@ -40,7 +40,10 @@
     {#if element}
         <button
             class=loop-name
-            onclick={(evt) => current.dialog = element.initiator.id}
+            onclick={(evt) => {
+                current.dialog = element.initiator.id
+                current.dialogShown = true
+            }}
             oncontextmenu={(evt) => {
                 evt.preventDefault();
                 // show menu

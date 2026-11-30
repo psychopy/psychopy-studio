@@ -57,7 +57,10 @@
     style="opacity: {component.disabled ? 0.3 : 1}"
     style:border={hovered ? "1px solid var(--overlay)" : `1px solid var(--base)`}
     draggable="true" 
-    onclick={() => current.dialog = component.id}
+    onclick={() => {
+        current.dialog = component.id
+        current.dialogShown = true
+    }}
     ondragstart={() => current.moving = component} 
     ondragend={() => current.moving = undefined} 
     onmouseenter={() => hovered = true}
@@ -97,7 +100,10 @@
     style:grid-template-columns="repeat({component.routine.visualTicks.labels.length}, 1fr) {component.routine.visualTicks.remainder}fr;"
     style:grid-row-start={component.index + 3}
     draggable={true} 
-    onclick={() => current.dialog = component.id}
+    onclick={() => {
+        current.dialog = component.id
+        current.dialogShown = true
+    }}
     oncontextmenu={oncontextmenu}
     ondragstart={() => current.moving = component} 
     ondragend={() => current.moving = undefined} 
@@ -156,7 +162,10 @@
     <MenuItem
         icon="/icons/btn-edit.svg"
         label={translate("Edit Component")}
-        onclick={(evt) => current.dialog = component.id}
+        onclick={(evt) => {
+            current.dialog = component.id
+            current.dialogShown = true
+        }}
         data-testid=edit-component
     />
     <MenuItem
