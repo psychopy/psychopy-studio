@@ -3,7 +3,6 @@
     import { Icon } from "$lib/ui/icon";
     import { SearchCtrl } from "$lib/ui/input";
     import { Dialog } from "$lib/ui/dialog";
-    import { ParamsDialog } from "$lib/ui/paramCtrls";
     import { current } from "../../../routes/builder/globals.svelte";
     import { translate } from "$lib/translation";
 
@@ -19,11 +18,6 @@
     let results = $derived(
         current.experiment.search(searchTerm, params.useRegex, params.caseSensitive)
     )
-
-    let dialog = $state({
-        shown: false,
-        element: undefined
-    });
 
     let params = $state({
         useRegex: false,
@@ -78,8 +72,7 @@
                             label={result.breadcrumbs.loop.name}
                             onclick={(evt) => {
                                 // open loop dialog
-                                dialog.element = result.breadcrumbs.loop
-                                dialog.shown = true
+                                current.dialog = result.breadcrumbs.loop.id
                                 // close this dialog
                                 shown = false;
                             }}
@@ -91,7 +84,7 @@
                             label={result.breadcrumbs.routine.name}
                             onclick={(evt) => {
                                 // navigate to routine
-                                current.routine = result.breadcrumbs.routine
+                                current.tab = result.breadcrumbs.routine.id
                                 // close this dialog
                                 shown = false;
                             }}
@@ -110,11 +103,12 @@
                                 : result.breadcrumbs.component.name
                             }
                             onclick={(evt) => {
-                                // navigate to routine
-                                current.routine = result.breadcrumbs.component.routine
+                                // navigate to routine (if any)
+                                if (result.breadcrumbs.component.routine) {
+                                    current.tab = result.breadcrumbs.component.routine.id
+                                }
                                 // open component dialog
-                                dialog.element = result.breadcrumbs.component
-                                dialog.shown = true
+                                current.dialog = result.breadcrumbs.component.id
                                 // close this dialog
                                 shown = false;
                             }}
@@ -139,14 +133,6 @@
     {@render children?.()}
 </Dialog>
 
-<!-- dialog to view results -->
-{#if dialog.element}
-    <ParamsDialog 
-        element={dialog.element}
-        onclose={() => dialog.element = undefined}
-        bind:shown={dialog.shown} 
-    />
-{/if}
 
 <style>
 

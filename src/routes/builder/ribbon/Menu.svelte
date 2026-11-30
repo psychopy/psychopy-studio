@@ -4,7 +4,6 @@
     import { Menu, MenuItem, MenuSeparator, SubMenu } from '$lib/ui/menu/frameMenu';
     import { dialogsOpen } from "$lib/ui/dialog";
     import PrefsDialog from '$lib/dialogs/preferences/PrefsDialog.svelte';
-    import ParamsDialog from "$lib/ui/paramCtrls/ParamsDialog.svelte";
     import { FindDialog } from "$lib/dialogs/find";
     import { BugReportDlg } from "$lib/dialogs/bugReport";
     import { electron, python, git } from "$lib/globals.svelte";
@@ -26,7 +25,6 @@
     let show = $state({
         prefsDlg: false,
         findDlg: false,
-        settingsDlg: false,
         deviceMgrDlg: false,
         pluginMgr: false,
         psychopyBranchDlg: false,
@@ -189,7 +187,7 @@
         <MenuItem 
             label={translate("Experiment settings...")}
             icon="/icons/btn-settings.svg"
-            onclick={evt => show.settingsDlg = true}
+            onclick={evt => current.dialog = current.experiment.settings.id}
             disabled={!current.experiment.settings}
         />
 
@@ -380,13 +378,6 @@
 <FindDialog
     bind:shown={show.findDlg}
 />
-{#await current.experiment.ready then}
-    <ParamsDialog
-        element={current.experiment.settings}
-        bind:shown={show.settingsDlg}
-    />
-{:catch}
-{/await}
 <DeviceManagerDialog
     bind:shown={show.deviceMgrDlg}
 />

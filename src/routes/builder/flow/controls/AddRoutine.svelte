@@ -55,9 +55,9 @@
                 label={translate("Failed to load Routines")}
             />
         {/await}
-        {#each Object.entries(current.experiment.routines) as [name, routine]}
+        {#each current.experiment.routines as routine}
         <MenuItem 
-            label={name}
+            label={routine.name}
             onclick={() => {
                 // set this Routine as the one to insert
                 current.inserting = routine
@@ -84,7 +84,7 @@
                 onclick={(evt) => {
                     // add to experiment
                     current.inserting.exp = current.experiment
-                    current.experiment.routines[current.inserting.name] = current.inserting
+                    current.experiment.routines.push(current.inserting)
                 }}
                 disabled={!Object.values(current.inserting.settings.params).every(
                     param => param.valid?.value

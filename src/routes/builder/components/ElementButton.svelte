@@ -49,7 +49,7 @@
         // add it to the experiment
         current.experiment.addRoutine(rt)
         // navigate to it
-        current.routine = rt
+        current.tab = rt.id
         // insert into the flow
         current.inserting = rt
     }

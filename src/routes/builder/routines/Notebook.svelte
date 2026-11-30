@@ -39,28 +39,25 @@
         {/if}
     {/snippet}
     {#if current.experiment !== null}
-        {#each Object.entries(current.experiment.routines) as [name, routine]}
+        {#each current.experiment.routines as routine}
             <NotebookPage 
                 bind:selected={
-                    () => {return current.routine === routine},
-                    (value) => {current.routine = routine}
+                    () => current.tab === routine.id,
+                    (value) => current.tab = routine.id
                 }
-                bind:label={
-                    () => routine.name,
-                    (value) => routine.settings.params['name'].val = value
-                }
+                label={routine.name}
                 close={() => {
                     current.experiment.history.update()
-                    delete current.experiment.routines[name]
+                    current.experiment.removeRoutine(routine)
                 }}
-                closeTooltip={translate("Delete {}").replace("{}", name)}
+                closeTooltip={translate("Delete {}").replace("{}", routine.name)}
                 data={routine}
                 data-testid={routine.name}
                 data-testclass={routine instanceof Routine ? "routine" : "standalone-routine"}
             >
                 {#if routine instanceof Routine}
                     <RoutineCanvas routine={routine} />
-                {:else if current.experiment.routines[name] instanceof StandaloneRoutine}
+                {:else if routine instanceof StandaloneRoutine}
                     <StandaloneRoutineCanvas routine={routine} />
                 {/if}
             </NotebookPage>
@@ -125,7 +122,7 @@
                 onclick={(evt) => {
                     // add to experiment
                     current.inserting.exp = current.experiment
-                    current.experiment.routines[current.inserting.name] = current.inserting
+                    current.experiment.routines.push(current.inserting)
                 }}
                 disabled={btnsDisabled.OK}
             />

@@ -13,6 +13,7 @@
     import { setContext, onMount } from 'svelte';
     import { electron } from "$lib/globals.svelte";
     import { SetupPython, PythonErrors } from '$lib/python';
+    import { ParamsDialog } from "$lib/ui/paramCtrls";
     import ReadMe from '$lib/dialogs/readme/ReadMe.svelte';
     import KeyboardAccessPrompt from '$lib/dialogs/keyboardAccess/KeyboardAccessPrompt.svelte';
     import { python } from "$lib/globals.svelte";
@@ -110,6 +111,20 @@
         </Pane>
     </PaneGroup>
 
+    <!-- params dialog for whichever element is being edited (keyed so each element gets a fresh dialog) -->
+    {#key current.dialog}
+        {#if current.dialogElement}
+            <ParamsDialog 
+                element={current.dialogElement}
+                bind:shown={
+                    () => true,
+                    (value) => {
+                        if (!value) current.dialog = undefined
+                    }
+                } 
+            />
+        {/if}
+    {/key}
     <ReadMe 
         script={current.readme.script}
         bind:shown={current.readme.shown}

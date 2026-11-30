@@ -112,13 +112,63 @@ export class Experiment {
 
     version = "2026.1.0"
 
-    routines = $state({})
-    // are all Routines in this experiment valid?
+    /** @type {Array<Routine|StandaloneRoutine>} All Routines in this experiment (whether or not they're in the flow) */
+    routines = $state([])
+    /** @type {boolean} Are all Routines in this experiment valid? */
     valid = $derived(
-        Object.values(this.routines).every(
+        this.routines.every(
             routine => routine.valid
         )
     )
+    /** @type {Map} Map of every element in this experiment (settings, Routines, Routine settings, Components and Loops) by id */
+    elements = $derived.by(() => {
+        let output = new Map()
+        // function to add an element
+        let add = element => {
+            if (element?.id) {
+                output.set(element.id, element)
+            }
+        }
+        // add experiment settings
+        add(this.settings)
+        // add Routines, along with their settings and Components
+        for (let rt of this.routines) {
+            add(rt)
+            if (rt instanceof Routine) {
+                add(rt.settings)
+                rt.components.forEach(add)
+            }
+        }
+        // add Loops
+        this.flow.loops.forEach(add)
+
+        return output
+    })
+
+    /**
+     * Get an element of this experiment from its id
+     * 
+     * @param {string} id ID of the element to get
+     * @returns {Routine|StandaloneRoutine|Component|LoopInitiator|undefined}
+     */
+    elementById(id) {
+        return this.elements.get(id)
+    }
+
+    /**
+     * Get an element of this experiment from its name (for references from outside, e.g. alerts 
+     * or other windows - within this window, use ids)
+     * 
+     * @param {string} name Name of the element to find
+     * @returns {Routine|StandaloneRoutine|Component|LoopInitiator|undefined}
+     */
+    elementByName(name) {
+        return this.elements.values().find(
+            element => (
+                element.tag === "RoutineSettingsComponent" ? element.name + ".settings" : element.name
+            ) === name
+        )
+    }
     /** experiment settings, undefined until profiles are available (see `ready`) */
     settings = $state.raw(undefined)
     file = $state(undefined)
@@ -212,7 +262,7 @@ export class Experiment {
             }
         }
         // iterate through all Routines
-        for (let rt of Object.values(this.routines)) {
+        for (let rt of this.routines) {
             // for a Routine, iterate through Components
             if (rt instanceof Routine) {
                 for (let comp of rt.components) {
@@ -311,7 +361,7 @@ export class Experiment {
             this.settings = new Component("SettingsComponent")
             this.settings.exp = this
             // add a default Routine, if nothing has been added in the meantime
-            if (!Object.keys(this.routines).length) {
+            if (!this.routines.length) {
                 this.addDefaultRoutine()
             }
             // mark as initialised, so later profile reloads don't recreate settings
@@ -328,56 +378,11 @@ export class Experiment {
      * be available)
      */
     addDefaultRoutine() {
-        this.routines['trial'] = new Routine();
-        this.routines['trial'].exp = this;
-        this.routines['trial'].settings.params['name'].val = "trial";
-        this.flow.flat.push(this.routines['trial'])
-    }
-
-    /**
-     * Rename a Routine in this experiment.
-     * 
-     * @param {String|Routine|StandaloneRoutine} routine Routine to rename, can be the object itself or its current name
-     * @param {String} value New name
-     */
-    renameRoutine(routine, value) {
-        // abort if name is already an existing Routine
-        if (value in this.routines) {
-            return
-        }
-        // figure out name this Routine is stored under
-        let oldName
-        for (let [key, val] of Object.entries(this.routines)) {
-            // if given a Routine name, get object
-            if (key === routine) {
-                oldName = key
-                routine = val
-            }
-            // if given a Routine object, get name
-            if (val === routine) {
-                oldName = key
-            }
-        }
-        // error if Routine is not in experiment
-        if (!oldName) {
-            console.error(
-                `Cannot rename Routine ${routine} as experiment ${this.file.name} has no Routine by that name.`
-            )
-            return
-        }
-        // abort if name hasn't changed
-        if (oldName === value) {
-            return
-        }
-        // set name param
-        if (routine instanceof Routine) {
-            routine.settings.params['name'].val = value
-        } else {
-            routine.params['name'].val = value
-        }
-        // update routines object
-        delete this.routines[oldName]
-        this.routines[value] = routine
+        let routine = new Routine();
+        routine.exp = this;
+        routine.settings.params['name'].val = "trial";
+        this.routines.push(routine)
+        this.flow.flat.push(routine)
     }
 
     /**
@@ -404,7 +409,26 @@ export class Experiment {
             }
         }
         // add Routine
-        this.routines[routine.name] = routine
+        this.routines.push(routine)
+    }
+
+    /**
+     * Remove a Routine from this experiment (and so from the flow).
+     * 
+     * @param {Routine|StandaloneRoutine} routine Routine to remove
+     */
+    removeRoutine(routine) {
+        // remove from Routines
+        let index = this.routines.indexOf(routine)
+        if (index >= 0) {
+            this.routines.splice(index, 1)
+        }
+        // remove from flow
+        for (let i = this.flow.flat.length - 1; i >= 0; i--) {
+            if (this.flow.flat[i] === routine) {
+                this.flow.removeElement(i)
+            }
+        }
     }
 
     /** 
@@ -443,7 +467,7 @@ export class Experiment {
         // reset settings (if they've been created yet)
         this.settings?.reset()
         // remove all routines
-        Object.keys(this.routines).forEach((key) => delete this.routines[key])
+        this.routines.length = 0
         // clear the flow
         this.flow.clear()
         // add a default routine (if profiles are available, otherwise it's added once they are)
@@ -462,7 +486,7 @@ export class Experiment {
             return results;
         }
         // search all routines
-        for (let routine of Object.values(this.routines)) {
+        for (let routine of this.routines) {
             results.push(
                 ...routine.search(searchTerm, useRegex, caseSensitive)
             )
@@ -496,7 +520,7 @@ export class Experiment {
             return true
         }
         // get all Components
-        let comps = Object.values(this.routines).filter(
+        let comps = this.routines.filter(
             rt => rt instanceof Routine
         ).reduce(
             (acc, rt) => {
@@ -544,7 +568,7 @@ export class Experiment {
     updateTargets = $derived.by(() => {
         let targets = [];
         // iterate through Routines
-        for (let rt of Object.values(this.routines)) {
+        for (let rt of this.routines) {
             targets.push(
                 ...rt.updateTargets
             )
@@ -562,13 +586,9 @@ export class Experiment {
             filename: this.file.file,
             version: this.version,
             settings: this.settings?.toJSON(),
-            routines: {},
+            routines: this.routines.map(routine => routine.toJSON()),
             flow: this.flow.toJSON(),
         };
-        // add routines
-        for (let [name, routine] of Object.entries(this.routines)) {
-            node.routines[name] = routine.toJSON()
-        }
         
         return node
     }
@@ -591,19 +611,19 @@ export class Experiment {
             this.settings.fromJSON(node.settings);
         }
         // add each routine from JSON
-        for (let [name, profile] of Object.entries(node.routines)) {
+        for (let profile of Object.values(node.routines)) {
             // make a new routine
             let rt
             if (profile.tag === "Routine") {
                 rt = new Routine();
             } else {
-                rt = new StandaloneRoutine();
+                rt = new StandaloneRoutine(profile.tag);
             }
             rt.exp = this;
             // populate it from JSON
             rt.fromJSON(profile)
             // append it
-            this.routines[name] = rt
+            this.routines.push(rt)
         }
         // populate flow from JSON
         this.flow.fromJSON(node.flow)
@@ -649,7 +669,7 @@ export class Experiment {
                 routine.settings.params['name'].val = routineNode.getAttribute("name")
             }
             // parse and append node
-            this.routines[routine.name] = routine
+            this.routines.push(routine)
         }
         // get flow
         this.flow.fromXML(
@@ -673,7 +693,7 @@ export class Experiment {
         main.appendChild(settingsNode);
         // create routines node
         let routinesNode = doc.createElement("Routines");
-        for (let [name, routine] of Object.entries(this.routines)) {
+        for (let routine of this.routines) {
             // get xml of each routine
             routinesNode.appendChild(
                 routine.toXML()

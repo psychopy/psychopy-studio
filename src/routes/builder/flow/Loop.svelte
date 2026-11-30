@@ -1,9 +1,6 @@
 <script>
     import { translate } from "$lib/translation";
-    import Dialog from '$lib/ui/dialog/Dialog.svelte';
-    import { DialogButton } from '$lib/ui/dialog';
     import { Menu, MenuItem } from "$lib/ui/menu"
-    import { ParamsNotebook } from '$lib/ui/paramCtrls/index.js';
     import { FlowLoop } from "$lib/experiment/flow.svelte.js";
     import Loop from "./Loop.svelte"
     import RoutineNode from './Routine.svelte';
@@ -16,8 +13,6 @@
     let {
         element=$bindable()
     } = $props()
-
-    let showDialog = $state(false);
 
     let showContextMenu = $state(false);
     let contextMenuPos = $state({
@@ -36,17 +31,6 @@
         left: false,
         right: false
     })
-
-    let valid = $derived(
-        Object.values(element.params).every(
-            param => param.valid?.value
-        )
-    )
-
-    let btnsDisabled = $derived({
-        OK: !valid,
-        APPLY: !valid
-    })
 </script>
 
 {#if element.complete}
@@ -56,7 +40,7 @@
     {#if element}
         <button
             class=loop-name
-            onclick={(evt) => showDialog = true}
+            onclick={(evt) => current.dialog = element.initiator.id}
             oncontextmenu={(evt) => {
                 evt.preventDefault();
                 // show menu
@@ -122,35 +106,6 @@
     />
 </Menu>
 
-<!-- dialog to open when clicked on -->
-<Dialog 
-    data-testid="loop-{element.name}" 
-    title={element.name}
-    bind:shown={showDialog} 
-    onopen={() => element.initiator.restore.set()}
->
-    <ParamsNotebook 
-        element={
-            element instanceof FlowLoop ? element.initiator : element
-        } 
-        bind:valid={valid}
-    />
-    {#snippet buttons()}
-        <DialogButton
-            action=OK
-            disabled={btnsDisabled.OK}
-        />
-        <DialogButton
-            action=APPLY
-            onclick={(evt) => element.initiator.restore.set()}
-            disabled={btnsDisabled.APPLY}
-        />
-        <DialogButton
-            action=CANCEL
-            onclick={(evt) => element.initiator.restore.apply()}
-        />
-    {/snippet}
-</Dialog>
 
 <style>
     .loop {

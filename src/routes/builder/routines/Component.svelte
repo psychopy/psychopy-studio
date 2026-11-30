@@ -5,7 +5,6 @@
     import { Dialog } from "$lib/ui/dialog";
     import { AlertsOutput } from "$lib/python/alerts";
     import { getContext } from "svelte"
-    import { ParamsDialog } from "$lib/ui/paramCtrls";
     import StaticPeriod from './StaticPeriod.svelte';
     import { Icon } from "$lib/ui/icon";
     import { prefs } from "$lib/preferences.svelte";
@@ -39,8 +38,6 @@
         contextMenuPos.y = evt.pageY;
     }
 
-    let showDialog = $state(false);
-
     function abbreviateLongName(name) {
         if (name.length > 20) {
             return `${name.slice(0, 20)}...`
@@ -60,7 +57,7 @@
     style="opacity: {component.disabled ? 0.3 : 1}"
     style:border={hovered ? "1px solid var(--overlay)" : `1px solid var(--base)`}
     draggable="true" 
-    onclick={() => {showDialog = true}}
+    onclick={() => current.dialog = component.id}
     ondragstart={() => current.moving = component} 
     ondragend={() => current.moving = undefined} 
     onmouseenter={() => hovered = true}
@@ -100,7 +97,7 @@
     style:grid-template-columns="repeat({component.routine.visualTicks.labels.length}, 1fr) {component.routine.visualTicks.remainder}fr;"
     style:grid-row-start={component.index + 3}
     draggable={true} 
-    onclick={() => {showDialog = true}}
+    onclick={() => current.dialog = component.id}
     oncontextmenu={oncontextmenu}
     ondragstart={() => current.moving = component} 
     ondragend={() => current.moving = undefined} 
@@ -159,7 +156,7 @@
     <MenuItem
         icon="/icons/btn-edit.svg"
         label={translate("Edit Component")}
-        onclick={(evt) => showDialog = true}
+        onclick={(evt) => current.dialog = component.id}
         data-testid=edit-component
     />
     <MenuItem
@@ -209,13 +206,6 @@
         data-testid=delete-component
     />
 </Menu>
-
-<!-- dialogs to open when clicked on -->
-
-<ParamsDialog 
-    element={component}
-    bind:shown={showDialog} 
-/>
 
 <style>
     .comp-timeline {

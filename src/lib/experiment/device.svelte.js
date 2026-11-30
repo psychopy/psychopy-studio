@@ -28,6 +28,8 @@ export class Device extends HasParams {
         let output = super.toJSON();
         // add cls and profile
         output.profile = this.profile;
+        // devices are saved to file and shared between experiments, so don't need an id
+        delete output.id;
 
         return output;
     }

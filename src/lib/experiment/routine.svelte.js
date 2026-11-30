@@ -3,6 +3,9 @@ import { HasParams } from "./param.svelte";
 
 
 export class Routine {
+    /** @type {String} Unique identifier for this Routine */
+    id = crypto.randomUUID();
+
     components = $state([]);
 
     visualStop = $derived.by(() => {
@@ -78,6 +81,21 @@ export class Routine {
         // placeholder settings
         this.settings = new Component("RoutineSettingsComponent");
         this.settings.routine = this;
+    }
+
+    /**
+     * Give this Routine, its settings and its Components new IDs, e.g. when it's been created as 
+     * a copy of another Routine
+     */
+    regenerateIds() {
+        // new ID for this Routine
+        this.id = crypto.randomUUID();
+        // new ID for Settings Component
+        this.settings.regenerateIds();
+        // new ID for each Component
+        for (let comp of this.components) {
+            comp.regenerateIds();
+        }
     }
 
     /**
@@ -178,6 +196,7 @@ export class Routine {
     toJSON() {
         // create node
         let node = {
+            id: this.id,
             tag: this.tag,
             name: this.name,
             settings: this.settings.toJSON(),
@@ -197,6 +216,10 @@ export class Routine {
      * @param {Object} node JSON object to populate from
      */
     fromJSON(node) {
+        // keep ID (if there is one)
+        if (node.id) {
+            this.id = node.id;
+        }
         // clear Components
         Object.keys(this.components).forEach(key => delete this.components[key]);
         // populate settings

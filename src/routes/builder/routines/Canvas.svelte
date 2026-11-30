@@ -5,15 +5,16 @@
     import Component from './Component.svelte';
     import TimelineHeader from './Timeline.svelte';
     import EntryPoint from './EntryPoint.svelte';
-    import ParamsDialog from "$lib/ui/paramCtrls/ParamsDialog.svelte";
+    import { getContext } from "svelte";
     import { translate } from "$lib/translation";
+
+    let current = getContext("current");
 
     let {
         routine=undefined
     } = $props()
 
     let show = $state({
-        paramsDlg: false,
         alertsDlg: false
     })
 
@@ -22,16 +23,6 @@
         pos: {
             x: undefined,
             y: undefined
-        }
-    })
-
-    // update reference in Experiment when this Routine is renamed
-    $effect(() => {
-        if (routine.exp) {
-            routine.exp.renameRoutine(
-                routine, 
-                $state.snapshot(routine.settings.params['name'].val)
-            )
         }
     })
 </script>
@@ -45,15 +36,10 @@
             label={translate("Routine settings")}
             icon="/icons/btn-settings.svg"
             tooltip={translate("Edit settings for this Routine")}
-            onclick={() => show.paramsDlg = true}
+            onclick={() => current.dialog = routine.settings.id}
             horizontal 
         />
     </div>
-
-    <ParamsDialog
-        element={routine.settings}
-        bind:shown={show.paramsDlg}
-    />
 
     {#if routine.components}
         <TimelineHeader routine={routine} />
