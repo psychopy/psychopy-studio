@@ -177,16 +177,28 @@
     }
 
     /**
+     * Remove a device
+     * 
+     * @param {string} key Key of the device to remove
+     */
+    function removeDevice(key) {
+        // if removing the selected device, clear selection
+        if (devices[key] === currentDevice) {
+            currentDevice = undefined
+        }
+        // remove
+        delete devices[key]
+    }
+
+    /**
      * Remove the currently selected device
      */
     function removeCurrentDevice(evt) {
         // find the key for the selected device
         let key = Object.keys(devices).find(key => devices[key] === currentDevice)
         if (key !== undefined) {
-            delete devices[key]
+            removeDevice(key)
         }
-        // clear selection (ListDetail will select another device if it can)
-        currentDevice = undefined
     }
 
     function apply(evt) {
@@ -219,6 +231,13 @@
                 }
                 initial={i===0}
                 data={device}
+                onkeydown={evt => {
+                    // remove device on Delete (Mac keyboards label Backspace as "delete", so accept that too)
+                    if (["Delete", "Backspace"].includes(evt.key)) {
+                        evt.preventDefault()
+                        removeDevice(key)
+                    }
+                }}
             >
                 {#snippet label()}
                     <h4>{device.name}</h4>

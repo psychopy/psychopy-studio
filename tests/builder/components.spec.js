@@ -184,8 +184,8 @@ test.describe("Builder Components/Standalone Routines", () => {
         } else {
             // get Routine tab (checks that it exists)
             let tab = await getRoutineTab(element)
-            // delete it
-            let deleteBtn = tab.locator(".close-btn").first()
+            // delete it (close button is a sibling of the tab button, so look in its parent)
+            let deleteBtn = tab.locator("..").locator(".close-btn").first()
             await deleteBtn.click()
         }
         
