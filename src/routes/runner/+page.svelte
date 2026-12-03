@@ -14,6 +14,7 @@
     import StdoutOutput from "./outputs/StdoutOutput.svelte";
     import PavloviaOutput from "./outputs/PavloviaOutput.svelte";
     import { electron, python, git } from "$lib/globals.svelte";
+    import { fontsReady } from "$lib/utils/fonts.js";
     import SetupPython from "../../lib/python/SetupPython.svelte";
     import Ribbon from "./ribbon/Ribbon.svelte";
     import { Shortcuts } from '$lib/utils/shortcuts';
@@ -40,8 +41,9 @@
         onMount(() => {
             // for opening files via another window
             let unlisten = electron.windows.listen("fileOpen", (evt, file) => callbacks.addFile.fcn(file))
-            // mark ready (only once listening, so no files are missed)
-            electron.windows.emit("ready", true)
+            // mark ready (only once listening, so no files are missed, and once fonts have loaded, so 
+            // the window doesn't show with the default font)
+            fontsReady().then(() => electron.windows.emit("ready", true))
 
             return unlisten
         })
