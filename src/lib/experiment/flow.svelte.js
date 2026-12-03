@@ -134,9 +134,9 @@ export class Flow {
         let node = [];
         // iterate through items
         for (let item of this.flat) {
-            // for Routines, just add name as they're defined elsewhere
+            // for Routines, just add id as they're defined elsewhere
             if (item instanceof Routine || item instanceof StandaloneRoutine) {
-                node.push({ ref: item.name });
+                node.push({ ref: item.id });
                 continue;
             }
             // anything else, use its JSON method
@@ -154,10 +154,9 @@ export class Flow {
         // iterate through items in node
         for (let profile of node) {
             // if profile is a ref to an extant object, get it
-            if ("ref" in profile && profile.ref in this.exp.routines) {
-                this.flat.push(
-                    this.exp.routines[profile.ref]
-                );
+            let ref = "ref" in profile && this.exp.routines.find(rt => rt.id === profile.ref);
+            if (ref) {
+                this.flat.push(ref);
                 continue;
             } else if ("ref" in profile) {
                 // if profile is a ref to a non-existent object, error
@@ -247,10 +246,9 @@ export class Flow {
                     initiators[name].terminator
                 );
             } else {
-                if (name in this.exp.routines) {
-                    this.flat.push(
-                        this.exp.routines[name]
-                    );
+                let routine = this.exp.routines.find(rt => rt.name === name);
+                if (routine) {
+                    this.flat.push(routine);
                     continue;
                 } else {
                     // if profile is a ref to a non-existent object, error

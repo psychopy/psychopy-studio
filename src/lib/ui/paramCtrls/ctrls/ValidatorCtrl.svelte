@@ -17,9 +17,9 @@
         let output = [];
 
         // iterate through routines
-        for (let [name, rt] of Object.entries(current.experiment.routines)) {
+        for (let rt of current.experiment.routines) {
             if (param.allowedVals.includes(rt.tag)) {
-                output.push(name)
+                output.push(rt.name)
             }
         }
 

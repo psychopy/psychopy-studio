@@ -21,6 +21,16 @@ class Preferences extends HasParams {
     }
 
     /**
+     * Preferences are saved to file and aren't part of an experiment, so don't need an id
+     */
+    toJSON() {
+        let output = super.toJSON()
+        delete output.id
+
+        return output
+    }
+
+    /**
      * Choose appropriate command key for the current OS
      */
     async localizeCmdKey() {

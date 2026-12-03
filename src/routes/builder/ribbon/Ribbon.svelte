@@ -7,7 +7,6 @@
     import SavePrompt from "./SavePrompt.svelte";
     import { FindDialog } from "$lib/dialogs/find/index.js";
     import { DeviceManagerDialog } from "$lib/dialogs/deviceManager/index.js"
-    import ParamsDialog from "$lib/ui/paramCtrls/ParamsDialog.svelte";
     import { Button, SwitchButton } from '$lib/ui/button';
     import { UserCtrl, ProjectCtrl } from '$lib/pavlovia';
     import MonitorCenterDlg from '$lib/dialogs/monitorCenter/MonitorCenterDlg.svelte';
@@ -17,10 +16,10 @@
     let current = getContext("current");
 
     let show = $state({
-        settingsDlg: false,
         findDlg: false,
         deviceMgrDlg: false,
-        monitorCenterDlg: false
+        monitorCenterDlg: false,
+        alertsDlg: false
     })
 
     let awaiting = $state({
@@ -138,20 +137,15 @@
         <Button
             icon="/icons/btn-settings.svg" 
             tooltip={translate("Experiment settings")} 
-            onclick={(evt) => show.settingsDlg = true}
+            onclick={(evt) => {
+                current.dialog = current.experiment.settings.id
+                current.dialogShown = true
+            }}
             disabled={!current.experiment.settings}
             data-testid="experiment-settings-btn"
             ghost
             tight
         />
-        {#await current.experiment.ready then}
-            <ParamsDialog
-                element={current.experiment.settings}
-                bind:shown={show.settingsDlg}
-            />
-        {:catch}
-            {""}
-        {/await}
         <SwitchButton 
             labels={[translate("Pilot"), translate("Run")]} 
             tooltip={current.experiment?.pilotMode ? translate("Experiment will run in pilot mode") : translate("Experiment will run in run mode")}

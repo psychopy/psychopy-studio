@@ -10,9 +10,10 @@
     import ComponentsPanel from './components/Panel.svelte';
     import FlowPanel from './flow/Panel.svelte';
     import { current } from "./globals.svelte.js";
-    import { setContext } from 'svelte';
+    import { setContext, onMount } from 'svelte';
     import { electron } from "$lib/globals.svelte";
     import { SetupPython, PythonErrors } from '$lib/python';
+    import { ParamsDialog } from "$lib/ui/paramCtrls";
     import ReadMe from '$lib/dialogs/readme/ReadMe.svelte';
     import KeyboardAccessPrompt from '$lib/dialogs/keyboardAccess/KeyboardAccessPrompt.svelte';
     import { python } from "$lib/globals.svelte";
@@ -33,10 +34,21 @@
     setContext("callbacks", callbacks)
     // listen for messages from other windows
     if (electron) {
-        // for opening files via another window
-        electron.windows.listen("fileOpen", (evt, file) => callbacks.openFile.fcn(file))
-        // mark ready
-        electron.windows.emit("ready", true)
+        onMount(() => {
+            let listeners = []
+            // for opening files via another window
+            listeners.push(
+                electron.windows.listen("fileOpen", (evt, file) => callbacks.openFile.fcn(file))
+            )
+            // for navigating via another window
+            listeners.push(
+                electron.windows.listen("navigate", (evt, element) => current.navigate(element))
+            )
+            // mark ready (only once listening, so no files are missed)
+            electron.windows.emit("ready", true)
+
+            return () => listeners.forEach(unlisten => unlisten())
+        })
     }
 
 
@@ -46,7 +58,9 @@
             electron.state.updateFrame(
                 {
                     // if still loading a file, store that file rather than the blank experiment
-                    files: [(current.experiment?.loading || current.experiment?.file)?.file]
+                    files: [(current.experiment?.loading || current.experiment?.file)?.file],
+                    // is a file still loading? (lets other windows wait for it to finish)
+                    loading: Boolean(current.experiment?.loading)
                 }
             )
         })
@@ -106,6 +120,15 @@
         </Pane>
     </PaneGroup>
 
+    <!-- params dialog for whichever element is being edited (keyed so each element gets a fresh dialog) -->
+    {#key current.dialog}
+        {#if current.dialogElement}
+            <ParamsDialog 
+                element={current.dialogElement}
+                bind:shown={current.dialogShown}
+            />
+        {/if}
+    {/key}
     <ReadMe 
         script={current.readme.script}
         bind:shown={current.readme.shown}

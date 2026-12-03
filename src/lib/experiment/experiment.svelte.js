@@ -10,17 +10,165 @@ import { setupPython } from "$lib/python";
 import { profiles } from "./profiles.svelte";
 
 
+export class AlertsManager {
+    
+    all = $state([])
+    pending = []
+    // while listening for alerts (i.e. busy), this will contain the unlisten function
+    unlisten = undefined
+    // if a request comes in while busy, this will become true
+    queue = false
+
+    /**
+     * Handles alerts for a given experiment
+     * 
+     * @param {Experiment} exp Experiment to generate alerts from
+     */
+    constructor(exp) {
+        // store reference to experiment
+        this.exp = exp
+    }
+    /**
+     * Start listening for alerts
+     * 
+     * @returns {function} Function to stop listening
+     */
+    listen() {
+        return python.liaison.listen("alert", 
+            (evt, message) => {
+                // only continue if message matches this experiment
+                if (!this.exp?.file.file || message.message.file !== this.exp?.file?.file) return
+                // avoid duplicates
+                if (this.pending.some(
+                    item => (
+                        // same code
+                        item.code === message.message.code
+                        // same experiment
+                        && item.file === message.message.file
+                        // same element
+                        && item.name === message.message.name
+                    )
+                )) return
+                // store alert
+                this.pending.push(message.message);
+            }
+        )
+    }
+
+    /**
+     * Generate a new set of alerts
+     */
+    update() {
+        // compile scripts to generate new alerts
+        if (!this.unlisten) {
+            // start listening (also indicates busy)
+            this.unlisten = this.listen()
+            // compile experiments then mark done
+            this.compile().then(
+                () => {
+                    // stop listening
+                    this.unlisten()
+                    // clear unlistener (indicates not busy)
+                    delete this.unlisten
+                }
+            )
+        } else {
+            // if still listening from last time, queue
+            this.queue = true
+        }
+    }
+
+    /**
+     * Dry run compiling scripts to generate alerts
+     */
+    async compile() {
+        // start a fresh list for this pass
+        this.pending = []
+        // write scripts
+        await this.exp.writeScript("PsychoPy", true).catch(err => {})
+        await this.exp.writeScript("PsychoJS", true).catch(err => {})
+        // await a ping to make sure any pending messages have arrived
+        await python.liaison.ping(this.exp.useVersion).catch(err => {})
+        // apply any alerts
+        this.all = this.pending
+        // if another request came in while doing this, do it again
+        if (this.queue) {
+            this.queue = false
+            await this.compile()
+        }
+    }
+
+    filterFor(element) {
+        return this.all.filter(
+            item => (
+                // element matches
+                item.name === element.name
+            )
+        )
+    }
+}
+
 export class Experiment {
 
     version = "2026.1.0"
 
-    routines = $state({})
-    // are all Routines in this experiment valid?
+    /** @type {Array<Routine|StandaloneRoutine>} All Routines in this experiment (whether or not they're in the flow) */
+    routines = $state([])
+    /** @type {boolean} Are all Routines in this experiment valid? */
     valid = $derived(
-        Object.values(this.routines).every(
+        this.routines.every(
             routine => routine.valid
         )
     )
+    /** @type {Map} Map of every element in this experiment (settings, Routines, Routine settings, Components and Loops) by id */
+    elements = $derived.by(() => {
+        let output = new Map()
+        // function to add an element
+        let add = element => {
+            if (element?.id) {
+                output.set(element.id, element)
+            }
+        }
+        // add experiment settings
+        add(this.settings)
+        // add Routines, along with their settings and Components
+        for (let rt of this.routines) {
+            add(rt)
+            if (rt instanceof Routine) {
+                add(rt.settings)
+                rt.components.forEach(add)
+            }
+        }
+        // add Loops
+        this.flow.loops.forEach(add)
+
+        return output
+    })
+
+    /**
+     * Get an element of this experiment from its id
+     * 
+     * @param {string} id ID of the element to get
+     * @returns {Routine|StandaloneRoutine|Component|LoopInitiator|undefined}
+     */
+    elementById(id) {
+        return this.elements.get(id)
+    }
+
+    /**
+     * Get an element of this experiment from its name (for references from outside, e.g. alerts 
+     * or other windows - within this window, use ids)
+     * 
+     * @param {string} name Name of the element to find
+     * @returns {Routine|StandaloneRoutine|Component|LoopInitiator|undefined}
+     */
+    elementByName(name) {
+        return this.elements.values().find(
+            element => (
+                element.tag === "RoutineSettingsComponent" ? element.name + ".settings" : element.name
+            ) === name
+        )
+    }
     /** experiment settings, undefined until profiles are available (see `ready`) */
     settings = $state.raw(undefined)
     file = $state(undefined)
@@ -52,6 +200,8 @@ export class Experiment {
             }
             // clear future
             this.history.future = []
+            // update alerts
+            this.alerts.update()
         },
         clear: () => {
             // clear arrays for past and future
@@ -112,7 +262,7 @@ export class Experiment {
             }
         }
         // iterate through all Routines
-        for (let rt of Object.values(this.routines)) {
+        for (let rt of this.routines) {
             // for a Routine, iterate through Components
             if (rt instanceof Routine) {
                 for (let comp of rt.components) {
@@ -172,6 +322,8 @@ export class Experiment {
     constructor(filename) {
         // create attributes
         this.flow = new Flow(this);
+        // setup alerts
+        this.alerts = new AlertsManager(this);
         // starting defaults
         this.reset()
         // set filename
@@ -209,7 +361,7 @@ export class Experiment {
             this.settings = new Component("SettingsComponent")
             this.settings.exp = this
             // add a default Routine, if nothing has been added in the meantime
-            if (!Object.keys(this.routines).length) {
+            if (!this.routines.length) {
                 this.addDefaultRoutine()
             }
             // mark as initialised, so later profile reloads don't recreate settings
@@ -226,56 +378,11 @@ export class Experiment {
      * be available)
      */
     addDefaultRoutine() {
-        this.routines['trial'] = new Routine();
-        this.routines['trial'].exp = this;
-        this.routines['trial'].settings.params['name'].val = "trial";
-        this.flow.flat.push(this.routines['trial'])
-    }
-
-    /**
-     * Rename a Routine in this experiment.
-     * 
-     * @param {String|Routine|StandaloneRoutine} routine Routine to rename, can be the object itself or its current name
-     * @param {String} value New name
-     */
-    renameRoutine(routine, value) {
-        // abort if name is already an existing Routine
-        if (value in this.routines) {
-            return
-        }
-        // figure out name this Routine is stored under
-        let oldName
-        for (let [key, val] of Object.entries(this.routines)) {
-            // if given a Routine name, get object
-            if (key === routine) {
-                oldName = key
-                routine = val
-            }
-            // if given a Routine object, get name
-            if (val === routine) {
-                oldName = key
-            }
-        }
-        // error if Routine is not in experiment
-        if (!oldName) {
-            console.error(
-                `Cannot rename Routine ${routine} as experiment ${this.file.name} has no Routine by that name.`
-            )
-            return
-        }
-        // abort if name hasn't changed
-        if (oldName === value) {
-            return
-        }
-        // set name param
-        if (routine instanceof Routine) {
-            routine.settings.params['name'].val = value
-        } else {
-            routine.params['name'].val = value
-        }
-        // update routines object
-        delete this.routines[oldName]
-        this.routines[value] = routine
+        let routine = new Routine();
+        routine.exp = this;
+        routine.settings.params['name'].val = "trial";
+        this.routines.push(routine)
+        this.flow.flat.push(routine)
     }
 
     /**
@@ -302,7 +409,26 @@ export class Experiment {
             }
         }
         // add Routine
-        this.routines[routine.name] = routine
+        this.routines.push(routine)
+    }
+
+    /**
+     * Remove a Routine from this experiment (and so from the flow).
+     * 
+     * @param {Routine|StandaloneRoutine} routine Routine to remove
+     */
+    removeRoutine(routine) {
+        // remove from Routines
+        let index = this.routines.indexOf(routine)
+        if (index >= 0) {
+            this.routines.splice(index, 1)
+        }
+        // remove from flow
+        for (let i = this.flow.flat.length - 1; i >= 0; i--) {
+            if (this.flow.flat[i] === routine) {
+                this.flow.removeElement(i)
+            }
+        }
     }
 
     /** 
@@ -341,7 +467,7 @@ export class Experiment {
         // reset settings (if they've been created yet)
         this.settings?.reset()
         // remove all routines
-        Object.keys(this.routines).forEach((key) => delete this.routines[key])
+        this.routines.length = 0
         // clear the flow
         this.flow.clear()
         // add a default routine (if profiles are available, otherwise it's added once they are)
@@ -360,7 +486,7 @@ export class Experiment {
             return results;
         }
         // search all routines
-        for (let routine of Object.values(this.routines)) {
+        for (let routine of this.routines) {
             results.push(
                 ...routine.search(searchTerm, useRegex, caseSensitive)
             )
@@ -394,7 +520,7 @@ export class Experiment {
             return true
         }
         // get all Components
-        let comps = Object.values(this.routines).filter(
+        let comps = this.routines.filter(
             rt => rt instanceof Routine
         ).reduce(
             (acc, rt) => {
@@ -442,7 +568,7 @@ export class Experiment {
     updateTargets = $derived.by(() => {
         let targets = [];
         // iterate through Routines
-        for (let rt of Object.values(this.routines)) {
+        for (let rt of this.routines) {
             targets.push(
                 ...rt.updateTargets
             )
@@ -460,13 +586,9 @@ export class Experiment {
             filename: this.file.file,
             version: this.version,
             settings: this.settings?.toJSON(),
-            routines: {},
+            routines: this.routines.map(routine => routine.toJSON()),
             flow: this.flow.toJSON(),
         };
-        // add routines
-        for (let [name, routine] of Object.entries(this.routines)) {
-            node.routines[name] = routine.toJSON()
-        }
         
         return node
     }
@@ -489,19 +611,19 @@ export class Experiment {
             this.settings.fromJSON(node.settings);
         }
         // add each routine from JSON
-        for (let [name, profile] of Object.entries(node.routines)) {
+        for (let profile of Object.values(node.routines)) {
             // make a new routine
             let rt
             if (profile.tag === "Routine") {
                 rt = new Routine();
             } else {
-                rt = new StandaloneRoutine();
+                rt = new StandaloneRoutine(profile.tag);
             }
             rt.exp = this;
             // populate it from JSON
             rt.fromJSON(profile)
             // append it
-            this.routines[name] = rt
+            this.routines.push(rt)
         }
         // populate flow from JSON
         this.flow.fromJSON(node.flow)
@@ -547,7 +669,7 @@ export class Experiment {
                 routine.settings.params['name'].val = routineNode.getAttribute("name")
             }
             // parse and append node
-            this.routines[routine.name] = routine
+            this.routines.push(routine)
         }
         // get flow
         this.flow.fromXML(
@@ -571,7 +693,7 @@ export class Experiment {
         main.appendChild(settingsNode);
         // create routines node
         let routinesNode = doc.createElement("Routines");
-        for (let [name, routine] of Object.entries(this.routines)) {
+        for (let routine of this.routines) {
             // get xml of each routine
             routinesNode.appendChild(
                 routine.toXML()
@@ -611,6 +733,8 @@ export class Experiment {
             // mark as no longer loading
             this.loading = undefined
         }
+        // update alerts
+        this.alerts.update()
     }
 
     async toFile(file) {
@@ -643,18 +767,27 @@ export class Experiment {
         }
     }
 
-    async writeScript(target="PsychoPy", executable=undefined) {
+    /**
+     * Write this experiment to a Python or JS script
+     * 
+     * @param {"PsychoPy"|"PsychoJS"} target Target library to write to 
+     * @param {boolean} dryrun Prevent this function from saving any files
+     * @returns 
+     */
+    async writeScript(target="PsychoPy", dryrun=false) {
         if (!python) {
             console.error("Script writing is not available in browser.")
             return
         }
         // error if there's no psyexp
-        if (!this.file.file) {
-            console.error("Cannot compile to Python on an experiment with no psyexp file attached")
+        if (!dryrun && !this.file.file) {
+            console.error("Can only compile to Python as a dryrun on an experiment with no psyexp file attached")
             return
         }
         // save to file
-        await this.toFile(this.file)
+        if (!dryrun) {
+            await this.toFile(this.file)
+        }
         // construct output path
         let targetFile = path.join(
             this.file.parent,
@@ -673,7 +806,6 @@ export class Experiment {
         }).catch(
             err => console.error([`Failed to set devices file`, err])
         )
-
         // create experiment object via Liaison
         await python.liaison.send(this.useVersion, {
             command: "init",
@@ -684,16 +816,30 @@ export class Experiment {
         }).catch(
             reason => console.error(reason)
         )
-        // load from file
-        await python.liaison.send(this.useVersion, {
-            command: "run",
-            args: [
-                "currentExperiment.loadFromXML",
-                $state.snapshot(this.file.file)
-            ]
-        }).catch(
-            reason => console.error(reason)
-        )
+        // load from file or string depending on dry run
+        if (dryrun) {
+            let xml = new XMLSerializer().serializeToString(this.toXML())
+            await python.liaison.send(this.useVersion, {
+                command: "run",
+                args: [
+                    "currentExperiment.applyXML",
+                    xml,
+                    $state.snapshot(this.file.file)
+                ]
+            }).catch(
+                reason => console.error(reason)
+            )
+        } else {
+            await python.liaison.send(this.useVersion, {
+                command: "run",
+                args: [
+                    "currentExperiment.loadFromXML",
+                    $state.snapshot(this.file.file)
+                ]
+            }).catch(
+                reason => console.error(reason)
+            )
+        }
         // clear use version param (as version is handled by studio)
         await python.liaison.send(this.useVersion, {
             command: "init",
@@ -730,10 +876,12 @@ export class Experiment {
             reason => console.error(reason)
         )
         // save to python/js file
-        if (typeof script === "string") {
-            await electron.files.save(targetFile, script)
-        } else {
-            console.error(script)
+        if (!dryrun) {
+            if (typeof script === "string") {
+                await electron.files.save(targetFile, script)
+            } else {
+                console.error(script)
+            }
         }
 
         return targetFile

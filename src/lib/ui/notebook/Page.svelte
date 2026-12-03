@@ -107,7 +107,6 @@
         contextMenuParams.pos.y = evt.pageY;
         contextMenuParams.show = true;
     }}
-    ondblclick={(evt) => renaming = true}
     ondragover={() => selected = true}
     bind:this={handle}
     role=tab

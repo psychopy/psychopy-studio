@@ -231,16 +231,21 @@ export class Param {
 }
 export class HasParams {
 
-    /** @attribute @type {String} Tag describing what kind of element this is (e.g. ImageComponent) */
+    /** 
+     * @type {String} Unique identifier for this element
+     */
+    id = crypto.randomUUID();
+
+    /** @type {String} Tag describing what kind of element this is (e.g. ImageComponent) */
     tag = undefined;
 
-    /** @attribute @type {String|undefined} Name of the plugin (if any) which this element comes from */
+    /** @type {String|undefined} Name of the plugin (if any) which this element comes from */
     plugin = undefined;
 
-    /** @attribute @type {Experiment} Experiment this element belongs to */
+    /** @type {Experiment} Experiment this element belongs to */
     exp = undefined;
 
-    /** @attribute @type {Array} Names of known legacy params to ignore */
+    /** @type {Array} Names of known legacy params to ignore */
     legacyParams = [];
 
     /**
@@ -265,6 +270,11 @@ export class HasParams {
      * Whether this element is disabled
      */
     disabled = $derived(this.params['disabled'] && [true, "true", "True"].includes(this.params['disabled'].val));
+
+    /**
+     * Any alerts on this element
+     */
+    alerts = $derived(this.exp?.alerts?.filterFor?.(this) || [])
 
     /**
      * Whether all of this element's parameters are valid
@@ -414,6 +424,13 @@ export class HasParams {
                 this.params[name][key] = $state.snapshot(val);
             }
         }
+    }
+
+    /**
+     * Give this element a new id, e.g. when it's been created as a copy of another element
+     */
+    regenerateIds() {
+        this.id = crypto.randomUUID();
     }
 
     /**
@@ -575,6 +592,7 @@ export class HasParams {
     toJSON() {
         // make node with basic attributes
         let node = {
+            id: this.id,
             tag: this.tag,
             plugin: this.plugin,
             __class__: this.__class__,
@@ -594,6 +612,10 @@ export class HasParams {
      * @param {Object} node JSON object representing this element
      */
     fromJSON(node) {
+        // keep id (if there is one)
+        if (node.id) {
+            this.id = node.id;
+        }
         // set plugin and tag
         this.tag = node.tag;
         this.plugin = node.plugin;
