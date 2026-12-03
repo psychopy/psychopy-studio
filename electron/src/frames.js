@@ -80,8 +80,13 @@ export async function newWindow(target = null, show = true, fullscreen = false) 
   let ready = Promise.withResolvers()
   // show when ready (if requested)
   if (show) {
-    // show once ready, if requested
-    win.once("ready-to-show", evt => {
+    // only show once
+    let shown = false
+    let showWindow = () => {
+      if (shown || win.isDestroyed()) {
+        return
+      }
+      shown = true
       logging.log(`Loaded ${url}`)
       win.show();
       // fulscreen if requested
@@ -98,13 +103,16 @@ export async function newWindow(target = null, show = true, fullscreen = false) 
       if (prefs?.params?.debugMode?.val === "True") {
         win.webContents.openDevTools();
       }
-    })
-    // return ID once ready message is received (has to be sent via electron.windows.emit)
+    }
+    // show and return ID once ready message is received (has to be sent via electron.windows.emit)
     win.webContents.on("ipc-message", (evt, tag) => {
       if (tag === "ready") {
+        showWindow()
         ready.resolve(win.webContents.id)
       }
     })
+    // fallback, in case a page never says it's ready
+    win.once("ready-to-show", evt => setTimeout(showWindow, 5000))
   } else {
     // if not showing, return ID once ready to show
     win.once("ready-to-show", evt => ready.resolve(win.webContents.id))

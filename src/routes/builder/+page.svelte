@@ -12,6 +12,7 @@
     import { current } from "./globals.svelte.js";
     import { setContext, onMount } from 'svelte';
     import { electron } from "$lib/globals.svelte";
+    import { fontsReady } from "$lib/utils/fonts.js";
     import { SetupPython, PythonErrors } from '$lib/python';
     import { ParamsDialog } from "$lib/ui/paramCtrls";
     import ReadMe from '$lib/dialogs/readme/ReadMe.svelte';
@@ -44,8 +45,9 @@
             listeners.push(
                 electron.windows.listen("navigate", (evt, element) => current.navigate(element))
             )
-            // mark ready (only once listening, so no files are missed)
-            electron.windows.emit("ready", true)
+            // mark ready (only once listening, so no files are missed, and once fonts have loaded, so 
+            // the window doesn't show with the default font)
+            fontsReady().then(() => electron.windows.emit("ready", true))
 
             return () => listeners.forEach(unlisten => unlisten())
         })
