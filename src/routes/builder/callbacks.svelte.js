@@ -48,11 +48,7 @@ async function openFile(file) {
     // construct an Experiment object from the file
     await current.experiment.fromFile(file);
     // choose current routine
-    if (current.experiment.routines) {
-        current.routine = Object.values(current.experiment.routines)[0];
-    } else {
-        current.routine = undefined;
-    }
+    current.tab = current.experiment.routines[0]?.id
     // mark as no longer modified
     current.experiment.history.clear()
     // show readme if there is one
@@ -130,19 +126,11 @@ function quit() {
 function undo() {
     // undo last action in experiment history
     current.experiment.history.undo();
-    // restore focus to tab if possible
-    if (current.routine && current.routine.name in current.experiment.routines) {
-        current.routine = current.experiment.routines[current.routine.name]
-    }
 }
 
 function redo() {
     // redo first action in experiment future
     current.experiment.history.redo();
-    // restore focus to tab if possible
-    if (current.routine && current.routine.name in current.experiment.routines) {
-        current.routine = current.experiment.routines[current.routine.name]
-    }
 }
 
 /* Experiment */
@@ -204,6 +192,8 @@ async function pasteRoutine() {
         element = new StandaloneRoutine(clipboard.tag)
     }
     element.fromJSON(clipboard)
+    // it's a copy, so needs its own ids
+    element.regenerateIds()
     // if element isn't a Routine, abort
     if (![Routine, HasParams].some(cls => element instanceof cls)) {
         return
@@ -211,7 +201,7 @@ async function pasteRoutine() {
     // add to experiment
     current.experiment.addRoutine(element)
     // select
-    current.routine = element
+    current.tab = element.id
 
     return element
 }
@@ -241,6 +231,8 @@ async function pasteComponent(routine, index) {
     // create element from clipboard
     let element = new Component(clipboard.tag)
     element.fromJSON(clipboard)
+    // it's a copy, so needs its own id
+    element.regenerateIds()
     // make name valid
     let name = current.experiment.resolveNameConflict(element.name)
     // set name

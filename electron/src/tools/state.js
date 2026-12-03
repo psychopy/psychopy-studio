@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { EventEmitter } from "node:events";
 import { app, ipcMain } from "electron";
 
 
@@ -13,6 +14,12 @@ export var state = {
   frames: {},
   profiles: {}
 }
+
+/**
+ * Emits "update" (with the window ID) whenever a frame's details are updated, and "close" (with
+ * the window ID) when a frame is closed
+ */
+export const events = new EventEmitter()
 
 /**
  * Store details of a new frame
@@ -36,6 +43,7 @@ export function newFrame(id, view) {
  */
 export function closeFrame(id, view) {
     delete state.frames[id]
+    events.emit("close", id)
 }
 
 /**
@@ -49,6 +57,7 @@ export function updateFrame(id, details) {
         state.frames[id],
         details
     )
+    events.emit("update", id)
 }
 
 /**
@@ -115,6 +124,7 @@ export const handlers = {
 
 export default {
     state: state,
+    events: events,
     newFrame: newFrame,
     updateFrame: updateFrame,
     closeFrame: closeFrame,

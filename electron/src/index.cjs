@@ -28,7 +28,7 @@ const logging = require("./tools/logging.js");
 const { UsageReport } = require("./tools/usage.js");
 const { favicon, splash } = require("./resources/index.js");
 const { handlers: stateHandlers, lastState, newFrame, updateFrame, saveState } = require('./tools/state.js');
-const { windows, newWindow, setMenu } = require("./frames.js");
+const { windows, newWindow, setMenu, navigateTo } = require("./frames.js");
 const { details: svelte, startSvelte } = require("./svelte.js");
 const { prefs, prefsFile } = require("./tools/preferences.js");
 const { requestKeyboardAccess, hasKeyboardAccess } = require("./tools/system.js");
@@ -276,6 +276,7 @@ const handlers = {
         id => String(windows[id].webContents.getURL()).includes(target)
       )),
       send: ipcMain.handle("electron.windows.send", (evt, id, tag, data) => windows[id].webContents.send(tag, data)),
+      navigate: ipcMain.handle("electron.windows.navigate", async (evt, file, element) => await navigateTo(file, element)),
       focus: ipcMain.handle("electron.windows.focus", (evt, id) => windows[id || evt.sender.id].focus()),
       flash: ipcMain.handle("electron.windows.flash", (evt, id) => windows[id || evt.sender.id].requestAttention(true)),
       devtools: ipcMain.handle("electron.windows.devtools", (evt, id) => windows[id || evt.sender.id].openDevTools()),

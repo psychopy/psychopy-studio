@@ -5,30 +5,24 @@
     import Component from './Component.svelte';
     import TimelineHeader from './Timeline.svelte';
     import EntryPoint from './EntryPoint.svelte';
-    import ParamsDialog from "$lib/ui/paramCtrls/ParamsDialog.svelte";
+    import { getContext } from "svelte";
     import { translate } from "$lib/translation";
+
+    let current = getContext("current");
 
     let {
         routine=undefined
     } = $props()
 
-    let showDialog = $state(false);
+    let show = $state({
+        alertsDlg: false
+    })
 
     let contextMenu = $state({
         show: false,
         pos: {
             x: undefined,
             y: undefined
-        }
-    })
-
-    // update reference in Experiment when this Routine is renamed
-    $effect(() => {
-        if (routine.exp) {
-            routine.exp.renameRoutine(
-                routine, 
-                $state.snapshot(routine.settings.params['name'].val)
-            )
         }
     })
 </script>
@@ -42,15 +36,13 @@
             label={translate("Routine settings")}
             icon="/icons/btn-settings.svg"
             tooltip={translate("Edit settings for this Routine")}
-            onclick={() => showDialog = true}
+            onclick={() => {
+                current.dialog = routine.settings.id
+                current.dialogShown = true
+            }}
             horizontal 
         />
     </div>
-
-    <ParamsDialog
-        element={routine.settings}
-        bind:shown={showDialog}
-    />
 
     {#if routine.components}
         <TimelineHeader routine={routine} />
@@ -97,8 +89,13 @@
         box-sizing: border-box;
     }
     .button-container {
+        display: flex;
+        flex-direction: row;
+        justify-content: start;
+        align-items: center;
+        gap: .5rem;
         grid-column-start: entrypoints;
-        grid-column-end: undershoot;
+        grid-column-end: end;
         justify-self: start;
         margin: .5rem;
         z-index: 2;

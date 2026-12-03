@@ -1,8 +1,10 @@
 <script>
     import EntryPoint from './EntryPoint.svelte';
     import { Menu, SubMenu, MenuItem} from '$lib/ui/menu';
+    import { Button } from "$lib/ui/button";
+    import { Dialog } from "$lib/ui/dialog";
+    import { AlertsOutput } from "$lib/python/alerts";
     import { getContext } from "svelte"
-    import { ParamsDialog } from "$lib/ui/paramCtrls";
     import StaticPeriod from './StaticPeriod.svelte';
     import { Icon } from "$lib/ui/icon";
     import { prefs } from "$lib/preferences.svelte";
@@ -17,7 +19,11 @@
 
     let hovered = $state(false);
 
-    let showContextMenu = $state(false);
+    let show = $state({
+        contextMenu: false,
+        alertsDlg: false
+    })
+
     let contextMenuPos = $state({
         x: undefined,
         y: undefined
@@ -26,13 +32,11 @@
     function oncontextmenu(evt) {
         evt.preventDefault();
         // show menu
-        showContextMenu = true;
+        show.contextMenu = true;
         // set its position to the mouse pos
         contextMenuPos.x = evt.pageX;
         contextMenuPos.y = evt.pageY;
     }
-
-    let showDialog = $state(false);
 
     function abbreviateLongName(name) {
         if (name.length > 20) {
@@ -53,7 +57,10 @@
     style="opacity: {component.disabled ? 0.3 : 1}"
     style:border={hovered ? "1px solid var(--overlay)" : `1px solid var(--base)`}
     draggable="true" 
-    onclick={() => {showDialog = true}}
+    onclick={() => {
+        current.dialog = component.id
+        current.dialogShown = true
+    }}
     ondragstart={() => current.moving = component} 
     ondragend={() => current.moving = undefined} 
     onmouseenter={() => hovered = true}
@@ -93,7 +100,10 @@
     style:grid-template-columns="repeat({component.routine.visualTicks.labels.length}, 1fr) {component.routine.visualTicks.remainder}fr;"
     style:grid-row-start={component.index + 3}
     draggable={true} 
-    onclick={() => {showDialog = true}}
+    onclick={() => {
+        current.dialog = component.id
+        current.dialogShown = true
+    }}
     oncontextmenu={oncontextmenu}
     ondragstart={() => current.moving = component} 
     ondragend={() => current.moving = undefined} 
@@ -146,13 +156,16 @@
 
 <!-- menu to open when right clicked on -->
 <Menu 
-    bind:shown={showContextMenu} 
+    bind:shown={show.contextMenu} 
     bind:position={contextMenuPos}
 >
     <MenuItem
         icon="/icons/btn-edit.svg"
         label={translate("Edit Component")}
-        onclick={(evt) => showDialog = true}
+        onclick={(evt) => {
+            current.dialog = component.id
+            current.dialogShown = true
+        }}
         data-testid=edit-component
     />
     <MenuItem
@@ -203,13 +216,6 @@
     />
 </Menu>
 
-<!-- dialog to open when clicked on -->
-
-<ParamsDialog 
-    element={component}
-    bind:shown={showDialog} 
-/>
-
 <style>
     .comp-timeline {
         display: grid;
@@ -258,6 +264,12 @@
         position: relative;
         width: 100%;
         height: 100%;
+    }
+
+    .alerts-container {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
     }
 
     .comp-name {

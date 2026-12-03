@@ -4,7 +4,6 @@
     import Tooltip from '$lib/ui/tooltip/Tooltip.svelte';
     import { getContext } from "svelte";
     import callbacks from "../callbacks.svelte.js";
-    import ParamsDialog from "$lib/ui/paramCtrls/ParamsDialog.svelte";
     import { translate } from "$lib/translation";
     
     let current = getContext("current");
@@ -15,7 +14,6 @@
     } = $props()
 
     let show = $state({
-        settingsDlg: false,
         contextMenu: false,
         tooltip: false
     })
@@ -33,7 +31,7 @@
     }
     
     $effect(() => {
-        if (!Object.values(current.experiment.routines).includes(element)) {
+        if (!current.experiment.routines.includes(element)) {
             current.experiment.flow.removeElement(element.index)
         }
     })
@@ -56,8 +54,8 @@
         current.moving = undefined;
         current.movingIndex = undefined;
     }}
-    onclick={() => current.routine = element}
-    class:active={current.routine ? current.routine.name === element.name : false}
+    onclick={() => current.tab = element.id}
+    class:active={current.tab === element.id}
     class:disabled={element.disabled}
     oncontextmenu={(evt) => {
         evt.preventDefault();
@@ -93,7 +91,10 @@
         <MenuItem
             icon="/icons/btn-edit.svg"
             label={translate("Routine settings")}
-            onclick={evt => show.settingsDlg = true}
+            onclick={evt => {
+                current.dialog = element.settings.id
+                current.dialogShown = true
+            }}
         />
     {/if}
     <MenuItem
@@ -121,13 +122,6 @@
         onclick={removeRoutine}
     />
 </Menu>
-
-{#if element.settings}
-    <ParamsDialog
-        bind:element={element.settings}
-        bind:shown={show.settingsDlg}
-    />
-{/if}
 
 <style>
     .routine {
