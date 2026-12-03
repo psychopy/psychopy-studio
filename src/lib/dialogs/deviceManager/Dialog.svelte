@@ -176,6 +176,19 @@
         }
     }
 
+    /**
+     * Remove the currently selected device
+     */
+    function removeCurrentDevice(evt) {
+        // find the key for the selected device
+        let key = Object.keys(devices).find(key => devices[key] === currentDevice)
+        if (key !== undefined) {
+            delete devices[key]
+        }
+        // clear selection (ListDetail will select another device if it can)
+        currentDevice = undefined
+    }
+
     function apply(evt) {
         // set restore point
         restore.set();
@@ -206,8 +219,6 @@
                 }
                 initial={i===0}
                 data={device}
-                onremove={(evt) => delete devices[key]}
-                removeTooltip={translate("Remove device")}
             >
                 {#snippet label()}
                     <h4>{device.name}</h4>
@@ -226,26 +237,40 @@
                 <p>{translate("Click \"Add device\" to add a new device, or import devices from a .json file.")}</p>
             </div>
         {/if}
+        <div class=list-ctrls>
+            {#if electron}
+                <Button
+                    onclick={(evt) => showAddDeviceDialog = true}
+                    label={translate("Add device")}
+                    icon="/icons/btn-add.svg"
+                    tooltip={translate("Setup a currently connected device")}
+                    small
+                    horizontal
+                />
+            {:else}
+                <Button
+                    onclick={openDevicesFile}
+                    label={translate("Import devices")}
+                    icon="/icons/btn-open.svg"
+                    tooltip={translate("Import devices from a .json file")}
+                    small
+                    horizontal
+                />
+            {/if}
+            {#if currentDevice !== undefined}
+                <Button
+                    onclick={removeCurrentDevice}
+                    label={translate("Remove device")}
+                    icon="/icons/btn-delete.svg"
+                    tooltip={translate("Remove the selected device")}
+                    small
+                    horizontal
+                />
+            {/if}
+        </div>
         {#if electron}
-            <Button
-                onclick={(evt) => showAddDeviceDialog = true}
-                label={translate("Add device")}
-                icon="/icons/btn-add.svg"
-                tooltip={translate("Setup a currently connected device")}
-                small
-                horizontal
-            />
             <AddDeviceDialog
                 bind:shown={showAddDeviceDialog}
-            />
-        {:else}
-            <Button
-                onclick={openDevicesFile}
-                label={translate("Import devices")}
-                icon="/icons/btn-open.svg"
-                tooltip={translate("Import devices from a .json file")}
-                small
-                horizontal
             />
         {/if}
     </ListDetail>
@@ -275,5 +300,11 @@
 <style>
     .placeholder {
         color: var(--outline);
+    }
+    .list-ctrls {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: wrap;
+        gap: .5rem;
     }
 </style>
