@@ -11,6 +11,8 @@
         selected=$bindable(),
         /** @prop {boolean} initial Start off with this item selected, if no others are */
         initial=false,
+        /** @prop @type {((evt: KeyboardEvent) => any)|undefined} Function to call when a key is pressed while this item's button has focus */
+        onkeydown=undefined,
         /** @prop @type {array<Snippet>} Children of this element are presumed to be the contents of details */
         children
     } = $props()
@@ -72,6 +74,7 @@
         aria-selected={siblings.selected === index}
         aria-controls={siblings.selected === index ? `${index}-panel` : undefined}
         focusgroupstart={siblings.selected === index ? "" : undefined}
+        onkeydown={onkeydown}
         large
         opaque
     />
