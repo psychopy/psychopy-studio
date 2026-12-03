@@ -159,7 +159,7 @@
     }
     .tab-container {
         display: flex;
-        flex-direction: horizontal;
+        flex-direction: row;
         gap: 0;
         transition: background .2s;
         border: 1px solid var(--overlay);
@@ -193,7 +193,7 @@
     }
     
     .close-btn {
-        color: color-mix(var(--text) 50%, transparent);
+        color: color-mix(in srgb var(--text) 50%, transparent);
         padding: .5rem 1rem;
         padding-left: .5rem;
     }
