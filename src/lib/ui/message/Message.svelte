@@ -93,7 +93,7 @@
     .dismiss {
         align-self: stretch;
         padding: 0 1rem 0 .5rem;
-        color: color-mix(in srgb, var(--base) 15%, transparent);
+        color: color-mix(in srgb, var(--base) 50%, transparent);
         transition: color .2s, background-color .2s;
     }
     .dismiss:hover,
