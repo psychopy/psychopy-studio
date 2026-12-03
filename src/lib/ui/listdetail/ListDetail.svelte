@@ -22,7 +22,6 @@
         categories: {},
         items: []
     })
-    $inspect(items)
     setContext("siblings", items)
     // assign defaults if not given any params
     if (params === undefined) {
