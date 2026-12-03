@@ -77,8 +77,6 @@
         show: false
     })
 
-    let renaming = $state.raw(false)
-
 </script>
 
 <!-- tab button for this page -->
@@ -89,54 +87,42 @@
     {@render contextMenu?.()}
 </Menu>
 
-<button
-    class="notebook-tab"
+<div 
+    class=tab-container
     class:current={selected}
-    class:listbook={siblings.book === "listbook"}
-    class:notebook={siblings.book === "notebook"}
-    onclick={evt => selected = true}
-    onauxclick={evt => {
-        // do close method
-        close(evt);
-        // select default tab
-        siblings.selected.index = undefined;
-    }}
-    oncontextmenu={(evt) => {
-        evt.preventDefault();
-        contextMenuParams.pos.x = evt.pageX;
-        contextMenuParams.pos.y = evt.pageY;
-        contextMenuParams.show = true;
-    }}
-    ondragover={() => selected = true}
-    bind:this={handle}
-    role=tab
-    {...props}
 >
-    {#if icon}
-        <Icon 
-            src={icon}
-        />
-    {/if}
-    {#if renaming}
-        <input 
-            class=label 
-            bind:value={label} 
-            onkeydown={(evt) => {
-                if (["Enter", "Escape"].includes(evt.key)) {
-                    renaming = false
-                }
-            }}
-            onfocusout={(evt) => renaming = false}
-        />
-    {:else}
+    <button
+        class="notebook-tab"
+        onclick={evt => selected = true}
+        onauxclick={evt => {
+            // do close method
+            close(evt);
+            // select default tab
+            siblings.selected.index = undefined;
+        }}
+        oncontextmenu={(evt) => {
+            evt.preventDefault();
+            contextMenuParams.pos.x = evt.pageX;
+            contextMenuParams.pos.y = evt.pageY;
+            contextMenuParams.show = true;
+        }}
+        ondragover={() => selected = true}
+        bind:this={handle}
+        role=tab
+        {...props}
+    >
+        {#if icon}
+            <Icon 
+                src={icon}
+            />
+        {/if}
         <span class=label class:highlight={highlight}>
             {label}
         </span>
-    {/if}
+    </button>
     {#if close !== undefined}
-        <div
+        <button
             class=close-btn
-            role=none
             onclick={(evt) => {
                 // do close method
                 close(evt);
@@ -160,70 +146,63 @@
                     {closeTooltip}
                 </Tooltip>
             {/if}
-        </div>
+        </button>
     {/if}
-</button>
+</div>
 
 <style>
-    .notebook-tab {
-        display: grid;
-        position: relative;
-        grid-template-columns: [icon] min-content [label] 1fr [close] min-content;
-        justify-items: center;
+    button.notebook-tab,
+    button.close-btn {
         border: none;
-        border-radius: 0;
-        padding: 0 .5rem;
-        margin: 0;
+        outline: none;
+        background-color: transparent;
+    }
+    .tab-container {
+        display: flex;
+        flex-direction: row;
+        gap: 0;
         transition: background .2s;
+        border: 1px solid var(--overlay);
+        border-bottom: none;
+        background: var(--crust) linear-gradient(transparent 0%, transparent 75%, rgba(0, 0, 0, 0.025) 100%);
+    }
+    :global(.tab-container) + .tab-container {
+        border-left: none;
+    }
+    .tab-container.current {
+        background: var(--base);
+    }
+    .tab-container:hover,
+    .notebook-tab:focus,
+    .notebook-tab:focus + .close-btn {
+        background-color: var(--mantle);
+        background: var(--mantle) linear-gradient(transparent 0%, transparent 75%, rgba(0, 0, 0, 0.01) 100%);
+    }
+    .notebook-tab {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        padding: .5rem 1rem;
+        padding-right: .5rem;
     }
     .notebook-tab .label {
-        grid-column-start: label;
         text-wrap: nowrap;
-        padding: .5rem;
     }
     .notebook-tab .label.highlight {
         font-weight: bold;
     }
-    .notebook-tab .close-btn {
-        position: relative;
-        color: var(--outline);
-        opacity: 0.5;
-        padding: .5rem;
-        grid-column-start: close;
-        z-index: 2;
+    
+    .close-btn {
+        color: color-mix(in srgb var(--text) 50%, transparent);
+        padding: .5rem 1rem;
+        padding-left: .5rem;
     }
-    .notebook-tab .close-btn:hover {
-        opacity: 1;
+    .close-btn:hover,
+    .close-btn:focus {
         color: var(--red);
     }
-    .notebook-tab.notebook {
-        grid-row-start: tabs;
-        text-align: center;
-        background: var(--crust) linear-gradient(transparent 0%, transparent 75%, rgba(0, 0, 0, 0.025) 100%);
-    }
-    .notebook-tab.listbook {
-        grid-column-start: tabs;
-        text-align: left;
-        padding: .5rem 1rem;
-        background: var(--crust) linear-gradient(90deg, transparent 0%, transparent 75%, rgba(0, 0, 0, 0.025) 100%);
-    }
-    .notebook-tab.current {
-        border-bottom: none;
-        background: var(--base);
+
+    .tab-container.current {
         z-index: 2;
-        border: 1px solid var(--overlay);
-    }
-    .notebook-tab.notebook.current {
-        border-bottom: none;
-        margin-bottom: -1px;
-    }
-    .notebook-tab.listbook.current {
-        border-right: none;
-        margin-right: -1px;
-    }
-    .notebook-tab:hover,
-    .notebook-tab:focus {
-        background-color: var(--mantle);
-        background: var(--mantle) linear-gradient(transparent 0%, transparent 75%, rgba(0, 0, 0, 0.01) 100%);
     }
 </style>
