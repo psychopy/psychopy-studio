@@ -19,7 +19,6 @@
             data: undefined,
             page: undefined
         },
-        book: "notebook",
         all: [],
     })
 
