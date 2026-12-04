@@ -18,6 +18,10 @@ export class UV {
     // defines the version of UV to install
     version = "0.12.12"
 
+    // promise for an install in progress, if any
+    /** @type {Promise<void>|null} */
+    installing = null
+
     /**
      * Choose a folder for the given directory option according to the current OS.
      * 
@@ -149,9 +153,23 @@ export class UV {
     }
 
     /**
-     * Install the uv executables
+     * Install the uv executables. If an install is already in progress, waits for that one rather
+     * than starting another (concurrent installs share a download path, so would corrupt each other)
+     *
+     * @returns {Promise<void>} Resolves when the install has finished
      */
-    async install() {
+    install() {
+        // start an install if there isn't one already running
+        this.installing ??= this.doInstall().finally(() => {
+            this.installing = null
+        })
+        return this.installing
+    }
+
+    /**
+     * Download and extract the uv executables - use `install()` instead of calling this directly
+     */
+    async doInstall() {
         // wait until folder has been specified
         await this.folderSpecified.promise
         // make sure folders exist
