@@ -14,6 +14,7 @@
     import FileExplorer from "./files/FileExplorer.svelte";
     import OutlinePanel from "./outline/OutlinePanel.svelte";
     import { electron, python } from "$lib/globals.svelte";
+    import { fontsReady } from "$lib/utils/fonts.js";
     import SetupPython from "$lib/python/SetupPython.svelte";
     import TipsDialog from '$lib/dialogs/tips/TipsDialog.svelte';
     import { translate } from "$lib/translation";
@@ -37,8 +38,9 @@
         onMount(() => {
             // for opening files via another window
             let unlisten = electron.windows.listen("fileOpen", (evt, file) => current.openFile(file))
-            // mark ready (only once listening, so no files are missed)
-            electron.windows.emit("ready", true)
+            // mark ready (only once listening, so no files are missed, and once fonts have loaded, so 
+            // the window doesn't show with the default font)
+            fontsReady().then(() => electron.windows.emit("ready", true))
 
             return unlisten
         })
