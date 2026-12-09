@@ -19,8 +19,6 @@
 
 <button
     class=add-btn
-    class:listbook={siblings.book === "listbook"}
-    class:notebook={siblings.book === "notebook"}
     onclick={callback}
     onmouseenter={() => {hovered = true}}
     onmouseleave={() => {hovered = false}}
@@ -32,7 +30,7 @@
     {#if tooltip}
         <Tooltip
             bind:shown={hovered}
-            position={siblings.book === "listbook" ? "right" : "bottom"}
+            position="bottom"
         >
             {tooltip}
         </Tooltip>
@@ -57,16 +55,10 @@
         opacity: 50%;
     }
 
-    button.notebook {
+    button {
         grid-row-start: tabs;
         border-left: 1px solid var(--overlay);
         line-height: 1em;
         padding: .75rem;
-    }
-
-    button.listbook {
-        grid-column-start: tabs;
-        border-top: 1px solid var(--overlay);
-        padding: 1rem;
     }
 </style>
