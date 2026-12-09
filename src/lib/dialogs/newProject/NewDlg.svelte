@@ -40,7 +40,8 @@
                 <p>{translate("Create a blank experiment file; it's up to you where to save it.")}</p>
             {/snippet}
         </RadioButton>
-
+        
+        <DialogButton action=CANCEL />
         <DialogButton 
             action=OK
             onclick={evt => mode()}
