@@ -1,5 +1,8 @@
 import { test } from "../fixtures.js";
 import { getButtonByAction, expect } from "../tools.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 
 test.describe("Builder ribbon", () => {
@@ -45,6 +48,90 @@ test.describe("Builder ribbon", () => {
         await expect(newWindow).toBeView("builder");
         // close window
         await newWindow.close();
+	});
+
+    test("New project", async ({ app, builder }) => {
+        // make a temporary folder to create the project in
+        let folder = fs.mkdtempSync(path.join(os.tmpdir(), "psychopy-test-"))
+        try {
+            // click the ribbon button
+            await clickBtn("new");
+            // this should open a dialog asking whether to make a new project or a new experiment
+            let dlg = builder.getByTestId("new-dlg")
+            await expect(dlg, "New button should open a dialog to choose project or experiment").toBeVisible()
+            // choose new project
+            await dlg.getByTestId("new-project").click()
+            // click OK
+            await (await getButtonByAction(dlg, "OK")).click()
+            // the dialog should close
+            await expect(dlg).toBeHidden()
+            // this should open the new project dialog
+            let projectDlg = builder.locator(`dialog[data-testid="new-project-dlg"][open]`)
+            await expect(projectDlg, "Choosing new project should open the new project dialog").toBeVisible()
+            // get its OK button
+            let okBtn = await getButtonByAction(projectDlg, "OK")
+            // OK should start off disabled, as no values are filled in
+            await expect(okBtn, "OK should be disabled until all fields are filled in").toBeDisabled()
+            // fill in fields
+            await projectDlg.getByTestId("project-name").fill("testProject")
+            await projectDlg.getByTestId("experiment-name").fill("testExperiment")
+            await projectDlg.getByTestId("project-folder").fill(folder)
+            // OK should now be enabled
+            await expect(okBtn, "OK should be enabled once all fields are valid").not.toBeDisabled()
+            // start listening for a new window
+            let newWindowPromise = app.waitForEvent("window");
+            // click OK
+            await okBtn.click()
+            // the dialog should close
+            await expect(projectDlg).toBeHidden()
+            // wait until the window opens
+            let newWindow = await newWindowPromise;
+            // confirm that it's a Builder window
+            await expect(newWindow).toBeView("builder");
+            // close window
+            await newWindow.close();
+            // check that the project folder has been created with the expected structure
+            let root = path.join(folder, "testProject")
+            for (let subfolder of [
+                "analysis",
+                "data",
+                "data/raw",
+                "documentation",
+                "ethics",
+                "experiments",
+                "experiments/testExperiment",
+                "materials",
+                "materials/stimuli",
+                "preregistration",
+                "reports"
+            ]) {
+                expect(
+                    fs.statSync(path.join(root, subfolder), { throwIfNoEntry: false })?.isDirectory(),
+                    `Project should contain folder ${subfolder}`
+                ).toBe(true)
+            }
+            for (let file of [
+                "README.md",
+                "project_description.json",
+                "data/data_description.json",
+                "documentation/README.md"
+            ]) {
+                expect(
+                    fs.existsSync(path.join(root, file)),
+                    `Project should contain file ${file}`
+                ).toBe(true)
+            }
+            // check that the experiment has been created, and saves data to the project's data folder
+            let psyexp = path.join(root, "experiments", "testExperiment", "testExperiment.psyexp")
+            expect(fs.existsSync(psyexp), "Project should contain the new experiment").toBe(true)
+            expect(
+                fs.readFileSync(psyexp, "utf8"),
+                "New experiment should save data to the project's data/raw folder"
+            ).toContain("data/raw")
+        } finally {
+            // remove temporary folder
+            fs.rmSync(folder, { recursive: true, force: true })
+        }
 	});
 
     test("Undo/redo", async () => {

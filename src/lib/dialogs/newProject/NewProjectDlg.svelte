@@ -194,6 +194,7 @@
     title={translate("New project")}
     bind:shown={shown}
     shrink
+    data-testid="new-project-dlg"
 >
     <div class=content>
         {translate("Project name")}
@@ -201,6 +202,7 @@
             bind:value={fields.name}
             placeholder="psychopy_project"
             valid={valid.name.valid}
+            data-testid="project-name"
             
         />
         {#if !valid.name.valid && valid.name.error}
@@ -212,6 +214,7 @@
             bind:value={fields.experiment}
             placeholder="psychopy_experiment"
             valid={valid.experiment.valid}
+            data-testid="experiment-name"
         />
         {#if !valid.name.valid && valid.name.error}
             <span class=error>{valid.name.error}</span>
@@ -222,6 +225,7 @@
             bind:value={fields.folder}
             filetypes="/"
             valid={valid.folder.valid}
+            data-testid="project-folder"
         />
         {#if !valid.folder.valid && valid.folder.error}
             <span class=error>{valid.folder.error}</span>
