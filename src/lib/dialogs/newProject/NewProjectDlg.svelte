@@ -3,8 +3,7 @@
     import { InputTextCtrl, InputFileCtrl } from "$lib/ui/input";
     import { TreeRoot, TreeBranch, TreeNode } from "$lib/ui/tree";
     import { fileIcons, parsePath } from "$lib/utils/files";
-    import { Experiment } from "$lib/experiment";
-    import { newWindow } from "$lib/utils/views.svelte";
+    import { createProject } from "$lib/projects";
     import path from "path-browserify";
     import { translate } from "$lib/translation";
 
@@ -170,58 +169,6 @@
             )
         }
     })
-
-    /**
-     * Setup a blank folder for this project
-     */
-    async function createProject() {
-        // folder for the project itself
-        let root = path.join(fields.folder, fields.name)
-        // subfolders to create (relative to project folder)
-        let subfolders = [
-            "analysis",
-            "data",
-            "data/raw",
-            "documentation",
-            "ethics",
-            "experiments",
-            `experiments/${fields.experiment}`,
-            "materials",
-            "materials/stimuli",
-            "preregistration",
-            "reports"
-        ]
-        // blank files to create (relative to project folder)
-        let files = [
-            "README.md",
-            "project_description.json",
-            "data/data_description.json",
-            "documentation/README.md"
-        ]
-        // make project folder
-        await electron.files.mkdir(root)
-        // make subfolders
-        for (let subfolder of subfolders) {
-            await electron.files.mkdir(path.join(root, subfolder))
-        }
-        // make blank files
-        for (let file of files) {
-            await electron.files.save(path.join(root, file), "")
-        }
-        // create a blank experiment in the experiment folder
-        let exp = new Experiment(
-            path.join(root, "experiments", fields.experiment, `${fields.experiment}.psyexp`)
-        )
-        // wait for settings to be created
-        await exp.ready
-        // save data to the project's data/raw folder (relative to the experiment folder)
-        exp.settings.params['Data filename'].val = (
-            "\"../../data/raw/exp-{expName}_p-{participant}_time-{date}\".format(**expInfo)"
-        )
-        await exp.toFile(exp.file)
-        // open it in a new Builder window
-        await newWindow(`builder?fileOpen=${encodeURIComponent(exp.file.file)}`)
-    }
 </script>
 
 {#snippet folderNode(struct, open=false)}
@@ -246,6 +193,7 @@
 <Dialog
     title={translate("New project")}
     bind:shown={shown}
+    shrink
 >
     <div class=content>
         {translate("Project name")}
@@ -287,7 +235,7 @@
 
     <DialogButton 
         action=OK
-        onclick={createProject}
+        onclick={evt => createProject(fields.folder, fields.name, fields.experiment)}
         disabled={Object.values(valid).some(value => !value.valid)}
     />
     <DialogButton action=CANCEL />
