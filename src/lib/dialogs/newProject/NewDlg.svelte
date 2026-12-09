@@ -18,12 +18,14 @@
     title={translate("New project or experiment")}
     bind:shown={shown}
     shrink
+    data-testid="new-dlg"
 >
     <div class=container>
         <RadioButton 
             bind:selection={mode}
             value={evt => showNewProjectDlg = true}
             opaque
+            data-testid="new-project"
         >
             {#snippet label()}
                 <h3>{translate("New project")}</h3>
@@ -34,6 +36,7 @@
             bind:selection={mode}
             value={evt => newWindow("builder")}
             opaque
+            data-testid="new-experiment"
         >
             {#snippet label()}
                 <h3>{translate("New experiment")}</h3>

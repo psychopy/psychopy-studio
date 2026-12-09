@@ -25,11 +25,20 @@ test.describe("Builder ribbon", () => {
         return btn.click();
     }
 
-    test("New file", async ({ app }) => {
-        // start listening for a new window
-        let newWindowPromise = app.waitForEvent("window");
+    test("New file", async ({ app, builder }) => {
         // click the ribbon button
         await clickBtn("new");
+        // this should open a dialog asking whether to make a new project or a new experiment
+        let dlg = builder.getByTestId("new-dlg")
+        await expect(dlg, "New button should open a dialog to choose project or experiment").toBeVisible()
+        // choose new experiment
+        await dlg.getByTestId("new-experiment").click()
+        // start listening for a new window
+        let newWindowPromise = app.waitForEvent("window");
+        // click OK
+        await (await getButtonByAction(dlg, "OK")).click()
+        // the dialog should close
+        await expect(dlg).toBeHidden()
         // wait until the window opens
         let newWindow = await newWindowPromise;
         // confirm that it's a Builder window
