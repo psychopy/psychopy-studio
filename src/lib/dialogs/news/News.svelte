@@ -19,14 +19,15 @@
         )
     )
 
-    onMount(() => {
-        fetch("/api/news").then(
+    onMount(async () => {
+        // get news
+        await fetch("/api/news").then(
             resp => resp.json()
         ).then(
             resp => allNews.push(...resp)
         )
-
-        shown=true
+        // only show dialog if there's unviewed items
+        shown = items.length
     })
 </script>
 
