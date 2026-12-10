@@ -107,6 +107,7 @@
             contextMenuParams.show = true;
         }}
         ondragover={() => selected = true}
+        class:close
         bind:this={handle}
         role=tab
         {...props}
@@ -183,6 +184,8 @@
         flex-direction: row;
         align-items: center;
         padding: .5rem 1rem;
+    }
+    .notebook-tab.close {
         padding-right: .5rem;
     }
     .notebook-tab .label {
