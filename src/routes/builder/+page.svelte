@@ -19,6 +19,7 @@
     import KeyboardAccessPrompt from '$lib/dialogs/keyboardAccess/KeyboardAccessPrompt.svelte';
     import { python } from "$lib/globals.svelte";
     import TipsDialog from '$lib/dialogs/tips/TipsDialog.svelte';
+    import { News } from "$lib/dialogs/news";
     import { translate } from "$lib/translation";
 
     // parse url params
@@ -145,6 +146,8 @@
     />
     <!-- this will setup themeing -->
     <Theme />
+    <!-- show news dialog -->
+    <News />
     <!-- this will setup keyboard shortcuts -->
     <Shortcuts
         {callbacks}

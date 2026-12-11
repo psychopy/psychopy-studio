@@ -12,7 +12,8 @@ const lastStateFile = path.join(
 // object storing details of current app state
 export var state = {
   frames: {},
-  profiles: {}
+  profiles: {},
+  date: null
 }
 
 /**
@@ -81,9 +82,27 @@ export function getProfiles() {
 }
 
 /**
- * Save current app state to JSON file
+ * Get the date and time at which the app was last closed
+ * 
+ * @returns {string|null} Date and time (as an ISO string) at which the app was last closed, or null if not known
+ */
+export function getLastDate() {
+    return lastState.date
+}
+
+/**
+ * Store the current date and time as when the app was closed
+ */
+export function saveCloseDate() {
+    state.date = new Date().toISOString()
+}
+
+/**
+ * Save current app state to JSON file, marking the current date and time as when the app was 
+ * closed (as the last save of a session is made on close)
  */
 export function saveState() {
+    saveCloseDate()
     fs.writeFileSync(
         lastStateFile,
         JSON.stringify(state, undefined, 4)
@@ -98,7 +117,8 @@ if (!fs.existsSync(lastStateFile)) {
 // load last state from file
 export var lastState = {
     frames: {},
-    profiles: {}
+    profiles: {},
+    date: null
 };
 try {
     Object.assign(
@@ -119,6 +139,8 @@ export const handlers = {
     setProfiles: ipcMain.handle("electron.state.setProfiles", (evt, key, value) => setProfiles(key, value)),
     // synchronous so that profiles are available as soon as a window loads
     getProfiles: ipcMain.on("electron.state.getProfiles", (evt) => { evt.returnValue = getProfiles() }),
+    // synchronous so that the date is available as soon as a window loads
+    getLastDate: ipcMain.on("electron.state.getLastDate", (evt) => { evt.returnValue = getLastDate() }),
 }
 
 
@@ -130,5 +152,7 @@ export default {
     closeFrame: closeFrame,
     setProfiles: setProfiles,
     getProfiles: getProfiles,
+    getLastDate: getLastDate,
+    saveCloseDate: saveCloseDate,
     saveState: saveState
 }
