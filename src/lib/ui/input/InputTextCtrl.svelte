@@ -15,6 +15,8 @@
         options=undefined,
         /** @prop @type {Snippet} Additional controls */
         buttons=undefined,
+        /** @prop {boolean} disabled Disable this control */
+        disabled=false,
         /** @prop @interface object Other keys will be passed to <input> */
         ...attrs
     } = $props()
@@ -36,6 +38,7 @@
         class:valid
         class:code
         bind:value={value}
+        disabled={disabled}
         {...attrs}
     />
     <datalist id="{id}-options">

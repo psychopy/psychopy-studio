@@ -1,5 +1,4 @@
 <script>
-    import callbacks from '../callbacks.svelte.js';
     import { getContext } from "svelte";
     import { Menu, MenuItem, MenuSeparator, SubMenu } from '$lib/ui/menu/frameMenu';
     import { dialogsOpen } from "$lib/ui/dialog";
@@ -46,7 +45,7 @@
     >
         <MenuItem 
             icon="/icons/btn-new.svg" 
-            label={translate("New file")}
+            label={translate("New...")}
             action="new"
         />
         <MenuItem 
