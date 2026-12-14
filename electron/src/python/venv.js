@@ -258,26 +258,15 @@ export class PythonVenv {
             uv.output(
                 "Downloading PsychoPy library..."
             )
-            try {
-                await downloadFolder(
-                    source,
-                    this.ppyFolder,
-                    moduleName
-                )
-                uv.output(
-                    "Finished downloading PsychoPy library."
-                )
-            } catch (err) {
-                // if folder already exists, don't redownload
-                if (err.code === "EEXIST") {
-                    uv.output(
-                        "PsychoPy library is already downloaded, so cancelled download."
-                    )
-                } else {
-                    // if anything else went wrong, error as usual
-                    throw err
-                }
-            }
+            await downloadFolder(
+                source,
+                this.ppyFolder,
+                moduleName,
+                true
+            )
+            uv.output(
+                "Finished downloading PsychoPy library."
+            )
             // try to sync with psychopy
             try {
                 await this.syncProject(
