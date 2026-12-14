@@ -197,7 +197,7 @@ export async function installPsychoPy(version=undefined, forceReinstall=false) {
     // do we already have psychopy?
     let hasPsychoPy = await python.venv.getPackages(version).then(checkPackages)
     // if installed and not forcing a reinstall, do nothing
-    if (!forceReinstall && hasPsychoPy) {
+    if (!forceReinstall && !(prerelease && version !== "dev") && hasPsychoPy) {
         return hasPsychoPy
     }
     // open dialog to show progress
