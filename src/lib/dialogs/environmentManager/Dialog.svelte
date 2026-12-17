@@ -4,6 +4,7 @@
     import PluginsPanel from "./plugins/PluginsPanel.svelte";
     import PackagesPanel from "./packages/PackagesPanel.svelte";
     import EnvironmentsPanel from "./environments/EnvironmentsPanel.svelte";
+    import { restartPython } from "$lib/python";
     import { translate } from "$lib/translation";
 
     let {
@@ -22,6 +23,7 @@
     data-testid=plugin-mgr
     title={translate("Plugins & packages")}
     bind:shown={shown}
+    onclose={evt => restartPython()}
     buttons={["OK"]}
 >
     <div class=container>

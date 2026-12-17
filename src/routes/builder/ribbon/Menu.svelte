@@ -306,14 +306,12 @@
             icon="/icons/btn-devices.svg"
             onclick={evt => show.deviceMgrDlg = true}
         />
-        {#if python?.ready}
-            <MenuItem 
-                label={translate("Manage plugins and packages")}
-                icon="/icons/btn-plugin.svg"
-                onclick={evt => show.pluginMgr = true}
-                disabled={!python?.ready}
-            />
-        {/if}
+        <MenuItem 
+            label={translate("Manage plugins and packages")}
+            icon="/icons/btn-plugin.svg"
+            onclick={evt => show.pluginMgr = true}
+            disabled={!python?.ready}
+        />
 
         {#if python}
             <MenuSeparator />
@@ -321,14 +319,17 @@
             <MenuItem 
                 label={translate("Restart Python")}
                 action="restartPython"
+                disabled={!python?.ready}
             />
             <MenuItem 
                 label={translate("Reinstall Python")}
                 action="reinstallPython"
+                disabled={!python?.ready}
             />
             <MenuItem
                 label={translate("Install PsychoPy from Git...")}
                 onclick={evt => show.psychopyBranchDlg = true}
+                disabled={!python?.ready}
             />
         {/if}
         {#if electron}

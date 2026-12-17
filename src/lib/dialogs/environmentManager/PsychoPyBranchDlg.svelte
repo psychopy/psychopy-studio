@@ -1,6 +1,7 @@
 <script>
     import { translate } from "$lib/translation";
     import { python } from "$lib/globals.svelte";
+    import { restartPython } from "$lib/python/functions.svelte.js";
     import VenvChooser from "./VenvChooser.svelte"
     import ProgressDlg from "./ProgressDlg.svelte";
     import { Dialog, DialogButton } from "$lib/ui/dialog"
@@ -59,11 +60,19 @@
         <DialogButton
             action=OK
             onclick={evt => {
+                // get venv now, in case the selection changes while installing
+                let venv = details.venv
                 showProgress = true
                 shown = false
+                // not awaited, as the dialog waits for this function before closing
                 python.venv.installPackage(
-                    details.venv,
+                    venv,
                     `git+${details.repo}@${details.branch}`
+                ).then(
+                    // restart Python so it uses the new version (if not running, it'll get it on start)
+                    resp => python.liaison.started(venv)
+                ).then(
+                    started => started && restartPython(venv)
                 )
             }}
         />
