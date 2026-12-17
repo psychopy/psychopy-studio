@@ -18,6 +18,13 @@
         dialog: false
     })
 
+    // param controlling color space: usually shared, but can be specific to this param (e.g. lineColorSpace in Brush)
+    let spaceParam = $derived(
+        param.siblings.colorSpace ?? param.siblings[`${param.name}Space`]
+    )
+    // if there's no such param, just keep track of which page the dialog is on
+    let fallbackSpace = $state.raw("rgb")
+
 </script>
 
 
@@ -37,8 +44,17 @@
 
 <ColorPickerDialog 
     bind:value={param.val}
-    bind:space={param.siblings.colorSpace.val}
-    allowedSpaces={param.siblings.colorSpace.allowedVals}
+    bind:space={
+        () => spaceParam ? spaceParam.val : fallbackSpace,
+        value => {
+            if (spaceParam) {
+                spaceParam.val = value
+            } else {
+                fallbackSpace = value
+            }
+        }
+    }
+    allowedSpaces={spaceParam ? spaceParam.allowedVals : ["named", "hex", "rgb"]}
     target=param
     bind:shown={show.dialog}
     buttonsDisabled={{
