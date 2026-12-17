@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import { getVenv } from "./venv.js";
 import logging from "../tools/logging.js";
+import { appVersion } from "../tools/version.js";
 import { output, decoder, getSafeAddress } from "./utils.js";
 import path from "path";
 
@@ -19,6 +20,8 @@ export class Liaison {
         // ready markers
         this.started = false
         this.starting = undefined
+        // promise for restart in progress, if any
+        this.restarting = undefined
         // token for the current start attempt, which `stop` cancels
         this.attempt = undefined
         // interval which pings Liaison to keep the connection alive
@@ -279,6 +282,50 @@ export class Liaison {
         }
         // fail any messages still awaiting a reply
         this.rejectPending(`Liaison was stopped before it replied`)
+    }
+
+    /**
+     * Stop Liaison and start it again in a new Python process. If it's already restarting (e.g.
+     * requested by another window), returns the same promise rather than restarting twice.
+     *
+     * Sends `liaison:restarting` to all windows once the old process is stopped, then
+     * `liaison:restarted` once the new one is ready (or has failed to start, in which case the
+     * message includes an `error`).
+     */
+    restart() {
+        if (!this.restarting) {
+            this.restarting = this._restart().finally(() => {
+                this.restarting = undefined
+            })
+        }
+        return this.restarting
+    }
+
+    async _restart() {
+        // if still starting, let that finish first so whatever requested it isn't told that it failed
+        await this.starting?.catch(() => {})
+        // details for windows to identify which Liaison this is
+        let details = {
+            version: this.venv.psychopyVersion,
+            // is this the app's own Liaison? (venvs don't include prerelease details in their version)
+            isApp: this.venv.psychopyVersion === (appVersion.match(/\d+\.\d+\.\d+/)?.[0] ?? appVersion)
+        }
+        // stop the current process
+        await this.stop()
+        // tell windows only once stopped, so that `ready` is waiting on the new process by the time they ask
+        this.output("restarting", details)
+        // start a new process
+        try {
+            await this.start()
+        } catch (err) {
+            this.output("restarted", {
+                ...details,
+                // errors can be an Error, a Liaison error message or (if timed out) undefined
+                error: err?.message || err?.error?.join?.("\n") || "Timed out waiting for Python to start"
+            })
+            throw err
+        }
+        this.output("restarted", details)
     }
 
     /**

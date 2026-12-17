@@ -68,6 +68,7 @@ export const python = {
   liaison: {
     start: (venv) => {},
     stop: (venv) => {},
+    restart: (venv) => {},
     listen: (tag, lsnr) => {},
     send: (venv, message, timeout) => {},
     started: (venv) => {},
