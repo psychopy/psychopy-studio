@@ -43,4 +43,8 @@
         padding: 1rem 2rem;
         background-color: var(--base);
     }
+    .readme-preview :global(pre) {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
 </style>
