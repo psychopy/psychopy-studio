@@ -31,13 +31,17 @@ export class AlertsManager {
     /**
      * Start listening for alerts
      * 
+     * @param {array<number>} ignore Alert codes to ignore
+     * 
      * @returns {function} Function to stop listening
      */
-    listen() {
+    listen(ignore=[]) {
         return python.liaison.listen("alert", 
             (evt, message) => {
                 // only continue if message matches this experiment
                 if (!this.exp?.file.file || message.message.file !== this.exp?.file?.file) return
+                // ignore codes we've been asked to ignore
+                if (ignore.includes(message.message.code)) return
                 // avoid duplicates
                 if (this.pending.some(
                     item => (
@@ -62,7 +66,10 @@ export class AlertsManager {
         // compile scripts to generate new alerts
         if (!this.unlisten) {
             // start listening (also indicates busy)
-            this.unlisten = this.listen()
+            this.unlisten = this.listen([
+                // ignore "not implemented online" error - they may not be running online
+                4340
+            ])
             // compile experiments then mark done
             this.compile().then(
                 () => {
