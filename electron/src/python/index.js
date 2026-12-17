@@ -20,6 +20,7 @@ export const handlers = {
     liaison: {
         start: ipcMain.handle("python.liaison.start", async (evt, venv) => (await getLiaison(venv)).start()),
         stop: ipcMain.handle("python.liaison.stop", async (evt, venv) => (await getLiaison(venv)).stop()),
+        restart: ipcMain.handle("python.liaison.restart", async (evt, venv) => (await getLiaison(venv)).restart()),
         send: ipcMain.handle("python.liaison.send", async (evt, venv, message, timeout) => (await getLiaison(venv)).send(message, timeout)),
         started: ipcMain.handle("python.liaison.started", async (evt, venv) => (await getLiaison(venv)).started),
         ready: ipcMain.handle("python.liaison.ready", async (evt, venv) => await (await getLiaison(venv)).ready.promise),

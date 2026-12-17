@@ -8,7 +8,7 @@ import { Routine, StandaloneRoutine, Component, HasParams } from "$lib/experimen
 import { prefs } from "$lib/preferences.svelte";
 import { translate } from "$lib/translation";
 import { Callback } from "$lib/utils/shortcuts";
-import { resetPrefs, openUserFolder, reinstallPython, gotoHomepage, gotoDocumentation, gotoForum } from "$lib/utils/callbacks.js"
+import { resetPrefs, openUserFolder, reinstallPython, restartPython, gotoHomepage, gotoDocumentation, gotoForum } from "$lib/utils/callbacks.js"
 
 
 /**
@@ -446,6 +446,7 @@ export default {
     showReadme: new Callback(showReadme),
     resetPrefs: new Callback(resetPrefs),
     openUserFolder: new Callback(openUserFolder),
+    restartPython: new Callback(restartPython),
     reinstallPython: new Callback(reinstallPython),
     gotoHomepage: new Callback(gotoHomepage),
     gotoDocumentation: new Callback(gotoDocumentation),

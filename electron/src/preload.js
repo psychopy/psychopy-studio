@@ -84,6 +84,7 @@ const python = {
   liaison: {
     start: (venv) => ipcRenderer.invoke("python.liaison.start",venv).then(resp => resp),
     stop: (venv) => ipcRenderer.invoke("python.liaison.stop",venv).then(resp => resp),
+    restart: (venv) => ipcRenderer.invoke("python.liaison.restart", venv).then(resp => resp),
     listen: (tag, lsnr) => listen(`liaison:${tag}`, lsnr),
     send: (venv, message, timeout) => ipcRenderer.invoke("python.liaison.send", venv, message, timeout).then(resp => resp),
     started: (venv) => ipcRenderer.invoke("python.liaison.started", venv).then(resp => resp),

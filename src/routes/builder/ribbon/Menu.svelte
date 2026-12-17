@@ -315,15 +315,13 @@
             />
         {/if}
 
-        {#if electron}
+        {#if python}
             <MenuSeparator />
 
             <MenuItem 
-                label={translate("Open PsychoPy user folder")}
-                action="openUserFolder"
+                label={translate("Restart Python")}
+                action="restartPython"
             />
-        {/if}
-        {#if python}
             <MenuItem 
                 label={translate("Reinstall Python")}
                 action="reinstallPython"
@@ -331,6 +329,14 @@
             <MenuItem
                 label={translate("Install PsychoPy from Git...")}
                 onclick={evt => show.psychopyBranchDlg = true}
+            />
+        {/if}
+        {#if electron}
+            <MenuSeparator />
+
+            <MenuItem 
+                label={translate("Open PsychoPy user folder")}
+                action="openUserFolder"
             />
         {/if}
     </SubMenu>

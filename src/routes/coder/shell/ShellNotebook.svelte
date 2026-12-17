@@ -4,7 +4,7 @@
     import Shell from "./Shell.svelte";
     import StdoutOutput from "./StdoutOutput.svelte";
     import { translate } from "$lib/translation";
-    import { getContext } from "svelte";
+    import { getContext, onDestroy } from "svelte";
 
     let shells = $state({});
     let current = getContext("current");
@@ -16,6 +16,13 @@
             current.shelltab = id;
         }
     );
+
+    // close shells when this is removed (e.g. Python is restarting), as new ones are opened when it's added again
+    onDestroy(() => {
+        for (let id of Object.keys(shells)) {
+            python.shell.close("app", id).catch(err => console.warn(`Failed to close shell ${id}`, err))
+        }
+    })
 </script>
 
 

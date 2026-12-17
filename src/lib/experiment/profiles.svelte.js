@@ -128,9 +128,11 @@ for (let [key, value] of Object.entries(electron?.state.getProfiles() || {})) {
     }
 }
 
-// populate on Liaison starting (if it ever does)
-if ( python ) {
-    python.liaison.ready("app").then(
+/**
+ * Get all profiles from Python, once Liaison has started (if it ever does)
+ */
+function populate() {
+    return python.liaison.ready("app").then(
         // set language before getting profiles
         () => python.liaison.send("app", {
             command: "try",
@@ -150,4 +152,18 @@ if ( python ) {
     ).catch(
         err => console.error("Failed to get profiles from Python.", err)
     )
+}
+
+if ( python ) {
+    populate()
+    // populate again if the app's Python is restarted, as e.g. new plugins may have added Components
+    python.liaison.listen("restarting", (evt, { isApp }) => {
+        if (isApp) {
+            // until then, what we have is from the last load
+            for (let profile of Object.values(profiles)) {
+                profile.isFallback = true
+            }
+            populate()
+        }
+    })
 }

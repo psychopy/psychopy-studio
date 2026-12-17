@@ -31,6 +31,7 @@ export async function openUserFolder() {
 export function reinstallPython() {
     return setupPython("app", true)
 }
+export { restartPython } from "$lib/python";
 
 
 /* Help */
