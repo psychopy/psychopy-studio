@@ -99,15 +99,17 @@
 </script>
 <div id="components">
     <div class=ctrls>
+        {#if python}
+            <PluginManagerDlg 
+                bind:shown={showPluginMgr}
+            />
+        {/if}
         {#if python?.ready}
             <Button
                 icon="/icons/btn-add.svg"
                 tooltip={translate("Get more...")}
                 onclick={evt => showPluginMgr = true}
                 small
-            />
-            <PluginManagerDlg 
-                bind:shown={showPluginMgr}
             />
             <Button
                 icon="/icons/btn-refresh.svg"
