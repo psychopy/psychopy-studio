@@ -50,11 +50,11 @@
         return python.venv.installPackage(
             venv, pipname, version
         ).then(
-            resp => python.venv.getPackages(
-                venv
-            ).then(
-                packages => installed = packages[pipname]
-            )
+            async resp => {
+                // update installed version
+                let packages = await python.venv.getPackages(venv)
+                installed = packages[pipname]
+            }
         );
     }
 

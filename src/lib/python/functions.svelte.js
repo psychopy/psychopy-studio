@@ -219,12 +219,10 @@ export async function installPsychoPy(version=undefined, forceReinstall=false) {
     status.dlg.busy = false
 }
 
-export async function setupPython(version=undefined, forceReinstall=false) {
-    // abort if on browser
-    if (!python) {
-        status.ready.resolve()
-        return
-    }
+/**
+ * Mark setup as in progress, so that status messages are shown (again) until `status.ready` settles
+ */
+function resetStatus() {
     // new promises
     status.ready = Promise.withResolvers();
     status.dismiss = Promise.withResolvers();
@@ -232,6 +230,56 @@ export async function setupPython(version=undefined, forceReinstall=false) {
     status.ready.promise.finally(
         val => setTimeout(evt => status.dismiss.resolve(val), 2000)
     )
+}
+
+// is this window already listening for restarts?
+let listening = false
+
+/**
+ * Keep this window's status up to date when a Python process is restarted, whichever window 
+ * requested it. Only listens once per window, so is safe to call multiple times.
+ */
+function listenForRestarts() {
+    // do nothing if already listening
+    if (listening) {
+        return
+    }
+    listening = true
+    // when a process is stopped, go back to how things were before it started
+    python.liaison.listen("restarting", (evt, { version, isApp }) => {
+        // show the same status message as when first starting
+        resetStatus()
+        status.message = translate("Starting Python...")
+        // most of the UI only needs the app's own Python, so stays enabled if restarting another version
+        if (isApp) {
+            python.ready = false
+            // wait for `ready` rather than "restarted", so this still works if it fails and is retried
+            python.liaison.ready(version).then(
+                evt => python.ready = true
+            )
+        }
+    })
+    // when its replacement has started (or failed to), show the outcome
+    python.liaison.listen("restarted", (evt, { error }) => {
+        if (error) {
+            handleError(new Error(error))
+        } else {
+            status.message = translate("Successfully started Python")
+            status.ready.resolve(true)
+        }
+    })
+}
+
+export async function setupPython(version=undefined, forceReinstall=false) {
+    // abort if on browser
+    if (!python) {
+        status.ready.resolve()
+        return
+    }
+    // make sure we know if Python is restarted
+    listenForRestarts()
+    // show status messages
+    resetStatus()
     // sanitize version
     version = await sanitizeVersion(version)
 
@@ -262,4 +310,32 @@ export async function setupPython(version=undefined, forceReinstall=false) {
     )
 
     return python
+}
+
+/**
+ * Restart a Python process. Until it's running again, the app behaves as it does before Python has
+ * started: `python.ready` is false, setup messages are shown and any messages sent to Liaison wait
+ * for the new process. This applies to all open windows, not just the one calling this function
+ * (see `listenForRestarts`).
+ * 
+ * This only restarts the process used by the app (Liaison), not any running experiments. Python
+ * needs to have been installed already, to install it use `setupPython`.
+ * 
+ * @param {string} version PsychoPy version whose Python process to restart; "app" for Studio's own
+ * @returns {Promise<boolean>} Resolves once restarted: `true` if successful, `false` if Python 
+ * failed to start (in which case the error is shown to the user, so doesn't need handling)
+ */
+export async function restartPython(version="app") {
+    // abort if on browser
+    if (!python) {
+        return false
+    }
+
+    return python.liaison.restart(version).then(
+        () => true,
+        err => {
+            console.error(err)
+            return false
+        }
+    )
 }

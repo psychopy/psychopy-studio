@@ -159,24 +159,29 @@
                 onclick={evt => show.pluginMgr = true}
                 disabled={!python?.ready}
             />
+        {/if}
+        {#if python}
+            <MenuSeparator />
+
+            <MenuItem 
+                label={translate("Restart Python")}
+                action="restartPython"
+            />
+            <MenuItem 
+                label={translate("Reinstall Python")}
+                action="reinstallPython"
+            />
             <MenuItem
                 label={translate("Install PsychoPy from Git...")}
                 onclick={evt => show.psychopyBranchDlg = true}
             />
         {/if}
-
         {#if electron}
             <MenuSeparator />
 
             <MenuItem 
                 label={translate("Open PsychoPy user folder")}
                 action="openUserFolder"
-            />
-        {/if}
-        {#if python}
-            <MenuItem 
-                label={translate("Reinstall Python")}
-                action="reinstallPython"
             />
         {/if}
     </SubMenu>
