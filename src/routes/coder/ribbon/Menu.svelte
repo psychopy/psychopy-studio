@@ -4,6 +4,7 @@
     import { Menu, MenuItem, MenuSeparator, SubMenu } from '$lib/ui/menu/frameMenu';
     import PrefsDialog from '$lib/dialogs/preferences/PrefsDialog.svelte';
     import { electron, python } from "$lib/globals.svelte";
+    import { status } from "$lib/python";
     import { PluginManagerDlg, PsychoPyBranchDlg } from "$lib/dialogs/environmentManager";
     import { BugReportDlg } from "$lib/dialogs/bugReport";
     import semver from "semver";
@@ -219,6 +220,7 @@
             <MenuItem 
                 label={translate("Reinstall Python")}
                 action="reinstallPython"
+                disabled={!python?.ready || Object.keys(status.settingUp).length}
             />
             <MenuItem
                 label={translate("Install PsychoPy from Git...")}

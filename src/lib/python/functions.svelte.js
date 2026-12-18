@@ -6,18 +6,24 @@ import { translate } from "$lib/translation";
 
 
 /**
- * Tries to safely convert an error to a string which can be displayed in the small popup, while 
- * also printing the full thing to console
- * 
- * @param {error} err 
+ * Tries to safely convert an error to a string which can be displayed in the small popup, while
+ * also printing the full thing to console and adding it to the setup logs
+ *
+ * @param {error} err
  */
 function handleError(err) {
     // get error attribute if there is one
-    if ("error" in err) {
+    if (err && typeof err === "object" && "error" in err) {
         err = err.error
+    }
+    // substitute something readable if there's no error
+    if (err === undefined || err === null) {
+        err = new Error("Unknown error (rejected without a reason)")
     }
     // log to console
     console.error(err)
+    // add to logs, so it's shown in the setup dialog (and in test output)
+    status.logs += `${err?.stack || err}\n`
     // send to popup
     status.ready.reject(err)
 }
@@ -140,7 +146,7 @@ export async function installPython(version=undefined, forceReinstall=false) {
     status.dlg.busy = true
     // create venv
     await python.uv.makeExecutable(
-        version, pyVersion
+        version, pyVersion, forceReinstall
     ).catch(handleError)
     // make sure install worked
     hasPython = await python.uv.findPython(version).catch(handleError)
@@ -270,6 +276,15 @@ function listenForRestarts() {
     })
 }
 
+/**
+ * Make sure Python is installed and running for a given PsychoPy version. If this version is
+ * already being setup, returns the same promise rather than setting it up twice at once (on
+ * Windows this fails, as both try to clear the same folder). Reinstalling Python is disabled
+ * while setting up (see `status.settingUp`), so a forced reinstall won't be requested mid-setup.
+ *
+ * @param {string} version PsychoPy version to setup; set as "app" to use Studio's version
+ * @param {boolean} forceReinstall Set as `true` to force a reinstall even if already installed
+ */
 export async function setupPython(version=undefined, forceReinstall=false) {
     // abort if on browser
     if (!python) {
@@ -278,10 +293,32 @@ export async function setupPython(version=undefined, forceReinstall=false) {
     }
     // make sure we know if Python is restarted
     listenForRestarts()
-    // show status messages
-    resetStatus()
     // sanitize version
     version = await sanitizeVersion(version)
+    // if this version is already being setup, use that rather than setting up again
+    if (status.settingUp[version]) {
+        return status.settingUp[version]
+    }
+    // start setup and store its promise
+    let promise = doSetupPython(version, forceReinstall)
+    status.settingUp[version] = promise
+    // forget it once done
+    promise.finally(() => {
+        delete status.settingUp[version]
+    }).catch(() => {})
+
+    return promise
+}
+
+/**
+ * Do the actual setup for `setupPython`, which makes sure it's not called twice at once
+ *
+ * @param {string} version Sanitized PsychoPy version to setup
+ * @param {boolean} forceReinstall Set as `true` to force a reinstall even if already installed
+ */
+async function doSetupPython(version, forceReinstall) {
+    // show status messages
+    resetStatus()
 
     // make sure we have UV
     await installUV(false).catch(handleError)

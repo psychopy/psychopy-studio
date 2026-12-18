@@ -9,4 +9,6 @@ export var status = $state({
         shown: false,
         busy: false
     },
+    // setups in progress in this window, by version
+    settingUp: {},
 })

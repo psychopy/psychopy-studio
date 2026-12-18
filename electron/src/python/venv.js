@@ -201,13 +201,12 @@ export class PythonVenv {
     async _setup(prerelease=false) {
         // remember prerelease setting so the venv can be recreated the same way
         this.prerelease = prerelease
-        // make an executable if there isn't one
-        if (!this.executable) {
-            this.executable = await uv.makeExecutable(
-                this.psychopyVersion,
-                this.pythonVersion
-            )
-        }
+        // make an executable if there isn't one (always ask, as this waits for any executable
+        // being made by another caller, so packages aren't installed into a folder being cleared)
+        this.executable = await uv.makeExecutable(
+            this.psychopyVersion,
+            this.pythonVersion
+        )
         // get installed packages so we know what needs installing
         let installed = this.getPackages()
         // make sure all necessary packages are installed
@@ -461,10 +460,13 @@ export class PythonVenv {
      * Delete and recreate this environment, then reinstall its packages
      */
     async recreate() {
+        // wait for any setup in progress, so packages aren't being installed while we clear
+        await this.settingUp?.catch(() => {})
         // remake the venv (uses --clear)
         this.executable = await uv.makeExecutable(
             this.psychopyVersion,
-            this.pythonVersion
+            this.pythonVersion,
+            true
         )
         // reinstall packages
         await this.setup(this.prerelease)

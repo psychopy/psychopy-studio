@@ -22,6 +22,10 @@ export class UV {
     /** @type {Promise<void>|null} */
     installing = null
 
+    // promise for the last executable creation queued for each folder, if any
+    /** @type {Object<string, Promise<string|undefined>>} */
+    making = {}
+
     /**
      * Choose a folder for the given directory option according to the current OS.
      * 
@@ -301,13 +305,17 @@ export class UV {
     }
 
     /**
-     * Create a Python executable for the given PsychoPy version (without any packages yet)
-     * 
-     * @param {string} pythonVersion Python version to use for the executable
+     * Create a Python executable for the given PsychoPy version (without any packages yet). Calls
+     * for the same version are queued, so that two callers (e.g. different windows) never clear
+     * the same folder at once.
+     *
      * @param {string} psychopyVersion Target PsychoPy version
-     * @returns {string} Path to the created executable
+     * @param {string} pythonVersion Python version to use for the executable
+     * @param {boolean} force Set as `true` to recreate the executable even if one already exists;
+     * otherwise, an existing executable (e.g. one made by a call queued before this one) is used
+     * @returns {Promise<string|undefined>} Path to the executable
      */
-    async makeExecutable(psychopyVersion=appVersion, pythonVersion="3.10") {
+    async makeExecutable(psychopyVersion=appVersion, pythonVersion="3.10", force=false) {
         // wait until folder has been specified
         await this.folderSpecified.promise
         // resolve asterisks
@@ -316,6 +324,38 @@ export class UV {
         let folder = path.join(
             this.pyFolder, psychopyVersion
         )
+        // queue behind anything already being made in this folder (whether or not it succeeded)
+        let previous = this.making[folder] || Promise.resolve()
+        let promise = previous.catch(() => {}).then(async () => {
+            // unless forcing, use an existing executable rather than clearing it
+            if (!force) {
+                let existing = await this.findPython(psychopyVersion)
+                if (existing) {
+                    return existing
+                }
+            }
+            return this.doMakeExecutable(psychopyVersion, pythonVersion, folder)
+        })
+        this.making[folder] = promise
+        // forget it once done (unless something else has been queued behind it)
+        promise.finally(() => {
+            if (this.making[folder] === promise) {
+                delete this.making[folder]
+            }
+        }).catch(() => {})
+
+        return promise
+    }
+
+    /**
+     * Do the actual creation for `makeExecutable`, which makes sure it's not done twice at once
+     *
+     * @param {string} psychopyVersion Target PsychoPy version, with any asterisks resolved
+     * @param {string} pythonVersion Python version to use for the executable
+     * @param {string} folder Folder to create the executable in
+     * @returns {Promise<string|undefined>} Path to the created executable
+     */
+    async doMakeExecutable(psychopyVersion, pythonVersion, folder) {
         // make sure folder exists
         if (!fs.existsSync(folder)) {
             fs.mkdirSync(folder, {

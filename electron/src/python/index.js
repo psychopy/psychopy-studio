@@ -46,7 +46,13 @@ export const handlers = {
         needsUpdate: ipcMain.handle("python.uv.needsUpdate", (evt) => uv.needsUpdate()),
         resolvePackageVersion: ipcMain.handle("python.uv.resolvePackageVersion", (evt, version, pipname) => resolvePackageVersion(version, pipname)),
         install: ipcMain.handle("python.uv.install", (evt) => uv.install()),
-        makeExecutable: ipcMain.handle("python.uv.makeExecutable", (evt, psychopyVersion, pythonVersion) => uv.makeExecutable(psychopyVersion, pythonVersion)),
+        makeExecutable: ipcMain.handle("python.uv.makeExecutable", async (evt, psychopyVersion, pythonVersion, force=false) => {
+            // if recreating, wait for any setup in progress, so packages aren't being installed while we clear
+            if (force) {
+                await venvs[psychopyVersion]?.settingUp?.catch(() => {})
+            }
+            return uv.makeExecutable(psychopyVersion, pythonVersion, force)
+        }),
         findPython: ipcMain.handle("python.uv.findPython", (evt, version) => uv.findPython(version)),
         getEnvironments: ipcMain.handle("python.uv.getEnvironments", (evt) => uv.getEnvironments())
     },

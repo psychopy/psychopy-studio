@@ -94,7 +94,7 @@ export const python = {
     findDirectory: (option) => {},
     setDirectory: (option) => {},
     install: () => {},
-    makeExecutable: (psychopyVersion, pythonVersion) => {},
+    makeExecutable: (psychopyVersion, pythonVersion, force=false) => {},
     findPython: (version) => {},
     getEnvironments: () => {},
     output: {
