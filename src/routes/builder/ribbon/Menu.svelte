@@ -6,6 +6,7 @@
     import { FindDialog } from "$lib/dialogs/find";
     import { BugReportDlg } from "$lib/dialogs/bugReport";
     import { electron, python, git } from "$lib/globals.svelte";
+    import { status } from "$lib/python";
     import { DeviceManagerDialog } from "$lib/dialogs/deviceManager/index.js";
     import { PluginManagerDlg, PsychoPyBranchDlg } from "$lib/dialogs/environmentManager";
     import { BrowseDemosDlg } from "$lib/pavlovia/demos";
@@ -324,7 +325,7 @@
             <MenuItem 
                 label={translate("Reinstall Python")}
                 action="reinstallPython"
-                disabled={!python?.ready}
+                disabled={!python?.ready || Object.keys(status.settingUp).length}
             />
             <MenuItem
                 label={translate("Install PsychoPy from Git...")}
