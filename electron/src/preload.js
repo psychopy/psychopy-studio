@@ -111,7 +111,7 @@ const python = {
     findDirectory: (option) => ipcRenderer.invoke("python.uv.findDirectory", option).then(resp => resp),
     setDirectory: (option) => ipcRenderer.invoke("python.uv.setDirectory", option).then(resp => resp),
     install: () => ipcRenderer.invoke("python.uv.install").then(resp => resp),
-    makeExecutable: (psychopyVersion, pythonVersion) => ipcRenderer.invoke("python.uv.makeExecutable", psychopyVersion, pythonVersion).then(resp => resp),
+    makeExecutable: (psychopyVersion, pythonVersion, force=false) => ipcRenderer.invoke("python.uv.makeExecutable", psychopyVersion, pythonVersion, force).then(resp => resp),
     findPython: (version) => ipcRenderer.invoke("python.uv.findPython", version).then(resp => resp),
     getEnvironments: () => ipcRenderer.invoke("python.uv.getEnvironments").then(resp => resp),
     output: {
