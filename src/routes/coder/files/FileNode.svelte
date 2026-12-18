@@ -1,8 +1,6 @@
 <script>
     import { Menu, MenuItem } from "$lib/ui/menu";
     import { FileTreeNode } from "$lib/ui/tree";
-    import { parsePath } from "$lib/utils/files";
-    import path from "path-browserify";
     import { electron } from "$lib/globals.svelte";
     import { getContext } from "svelte";
     import { translate } from "$lib/translation";

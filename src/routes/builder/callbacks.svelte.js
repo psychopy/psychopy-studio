@@ -21,11 +21,23 @@ export const prompts = $state({
     PYCOMPILE: false,
     PYRUN: false
 });
+/**
+ * Whether each dialog is shown
+ */
+export const dialogs = $state({})
 
 /* File */
 
 export function file_new() {
+    dialogs.newDlg = true
+}
+
+export function experiment_new() {
     newWindow("builder")
+}
+
+export function project_new() {
+    dialogs.newProjectDlg = true
 }
 
 export async function file_open() {

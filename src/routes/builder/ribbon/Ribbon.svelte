@@ -45,9 +45,9 @@
     <Menu />
     
     <RibbonSection label={translate("File")} icon="/icons/rbn-file.svg">
-        <Button
+        <Button 
             icon="/icons/btn-new.svg" 
-            tooltip={translate("New file")} 
+            tooltip={translate("New file or project")} 
             action="new"
             ghost
             tight

@@ -15,6 +15,7 @@
     import { fontsReady } from "$lib/utils/fonts.js";
     import { SetupPython, PythonErrors } from '$lib/python';
     import { ParamsDialog } from "$lib/ui/paramCtrls";
+    import CallbackDialogs from "./CallbackDialogs.svelte"
     import ReadMe from '$lib/dialogs/readme/ReadMe.svelte';
     import KeyboardAccessPrompt from '$lib/dialogs/keyboardAccess/KeyboardAccessPrompt.svelte';
     import { python } from "$lib/globals.svelte";
@@ -139,6 +140,8 @@
         categories={["general", "builder", "silly"]}
         bind:shown={current.tip.shown}
     />
+    <!-- dialogs shown by callbacks -->
+    <CallbackDialogs />
     <!-- this will prompt to user to give keyboard permission, if needed -->
     <KeyboardAccessPrompt 
         experiment={current.experiment}

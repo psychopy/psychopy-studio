@@ -14,6 +14,67 @@ mime.define({
     "text/config": ["cfg"],
 })
 
+export var fileIcons = {
+    ".txt": "text",
+    ".md": "text",
+    ".log": "text",
+    ".json": "json",
+    ".yaml": "json",
+    ".yml": "json",
+    ".toml": "json",
+    ".tml": "json",
+    ".xml": "json",
+    ".psydat": "json",
+    ".csv": "table",
+    ".xlsx": "table",
+    ".xls": "table",
+    ".tsv": "table",
+    ".png": "image",
+    ".jpeg": "image",
+    ".jpg": "image",
+    ".bmp": "image",
+    ".tiff": "image",
+    ".tif": "image",
+    ".ppm": "image",
+    ".gif": "image",
+    ".svg": "design",
+    ".psd": "design",
+    ".ai": "design",
+    ".afdesign": "design",
+    ".afphoto": "design",
+    ".xcf": "design",
+    ".vsd": "design",
+    ".cdr": "design",
+    ".cdx": "design",
+    ".drawio": "design",
+    ".mp4": "video",
+    ".mov": "video",
+    ".avi": "video",
+    ".wmv": "video",
+    ".webm": "video",
+    ".mpeg": "video",
+    ".mp3": "audio",
+    ".wav": "audio",
+    ".aac": "audio",
+    ".wma": "audio",
+    ".flac": "audio",
+    ".m4a": "audio",
+    ".psyexp": "psyexp",
+    ".psyrun": "psyrun",
+    ".py": "python",
+    "pyproject.toml": "packaging",
+    ".whl": "packaging",
+    ".wheel": "packaging",
+    ".js": "js",
+    ".html": "html",
+    ".css": "css",
+    ".git": "git",
+    ".gitignore": "git",
+    ".gitattributes": "git",
+    "README.md": "info",
+    "readme.md": "info",
+}
+
 
 /**
  * path-browserify is fine, but it's no pathlib.Path
@@ -119,6 +180,59 @@ export function electronFilters(filters) {
     )
 
     return parsed
+}
+
+
+/**
+ * Show a dialog for the user to choose a folder.
+ *
+ * @param {string} defaultPath Folder to start the dialog in (Electron only)
+ * @param {string} title Title of the dialog (Electron only)
+ * @param {string} buttonLabel Label for the confirm button (Electron only)
+ * @returns {Promise<object|undefined>} Parsed path of the chosen folder, or undefined if cancelled
+ */
+export async function browseFolderOpen(
+    defaultPath="",
+    title=undefined,
+    buttonLabel=undefined
+) {
+    let output
+    if (electron) {
+        // sanitize filepath if on Windows
+        if (await electron.platform() === "win32") {
+            defaultPath = defaultPath.replaceAll("/", "\\")
+        }
+        // get folder path from electron dialog
+        let folders = await electron.files.openDialog({
+            title: title,
+            buttonLabel: buttonLabel,
+            properties: ["openDirectory", "createDirectory"],
+            defaultPath: defaultPath
+        })
+        // abort if no folder
+        if (!folders || !folders.length) {
+            return
+        }
+        // convert if array has been objectified (see browseFileOpen)
+        if (typeof folders === "object" && !Array.isArray(folders)) {
+            folders = Object.values(folders)
+        }
+        // parse
+        output = parsePath(folders[0])
+    } else {
+        // get directory handle from system dialog
+        let handle = await window.showDirectoryPicker().catch(err => undefined)
+        // abort if no folder
+        if (handle === undefined) {
+            return
+        }
+        // parse folder (browser only gives us the name, not the full path)
+        output = parsePath(handle.name)
+        // add handle
+        output.handle = handle
+    }
+
+    return output
 }
 
 
