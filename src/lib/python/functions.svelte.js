@@ -6,18 +6,24 @@ import { translate } from "$lib/translation";
 
 
 /**
- * Tries to safely convert an error to a string which can be displayed in the small popup, while 
- * also printing the full thing to console
- * 
- * @param {error} err 
+ * Tries to safely convert an error to a string which can be displayed in the small popup, while
+ * also printing the full thing to console and adding it to the setup logs
+ *
+ * @param {error} err
  */
 function handleError(err) {
     // get error attribute if there is one
-    if ("error" in err) {
+    if (err && typeof err === "object" && "error" in err) {
         err = err.error
+    }
+    // substitute something readable if there's no error
+    if (err === undefined || err === null) {
+        err = new Error("Unknown error (rejected without a reason)")
     }
     // log to console
     console.error(err)
+    // add to logs, so it's shown in the setup dialog (and in test output)
+    status.logs += `${err?.stack || err}\n`
     // send to popup
     status.ready.reject(err)
 }
