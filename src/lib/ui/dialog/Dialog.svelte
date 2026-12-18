@@ -42,13 +42,19 @@
     }
     setContext("dialog", context)
 
+    // whether this dialog has been shown, so onclose only fires on actually closing (not on mount)
+    let wasShown = false
     $effect(() => {
         if (shown) {
             untrack(() => onopen())
             handle.showModal()
+            wasShown = true
         } else {
-            untrack(() => onclose())
+            if (wasShown) {
+                untrack(() => onclose())
+            }
             handle.close()
+            wasShown = false
         }
     })
     // keep track of this dialog's shown state globally
