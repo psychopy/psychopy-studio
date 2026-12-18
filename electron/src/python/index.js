@@ -1,7 +1,7 @@
 import { app, ipcMain } from "electron";
 import { uv } from "./uv.js";
 import { venvs, getVenv } from "./venv.js";
-import { resolvePackageVersion } from "./utils.js";
+import { resolvePackageVersion, output } from "./utils.js";
 import { Liaison, getLiaison } from "./liaison.js";
 import { PythonShell } from "./shell.js";
 import { PythonScript } from "./script.js";
@@ -72,5 +72,11 @@ export const handlers = {
     psychojs: {
         run: ipcMain.handle("python.psychojs.run", async (evt, cwd, params={}, width, height, fullscreen) => await PsychoJSServer.run(cwd, params, width, height, fullscreen)),
         stop: ipcMain.handle("python.psychojs.stop", (evt, address) => getPsychoJSServer(address).stop()),
+    },
+    // relay output sent from a window
+    output: {
+        stdout: ipcMain.on("stdout", (evt, message) => output("stdout", message)),
+        stderr: ipcMain.on("stderr", (evt, message) => output("stderr", message)),
+        uv: ipcMain.on("uv", (evt, message) => output("uv", message)),
     }
 }
