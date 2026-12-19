@@ -1,7 +1,8 @@
 <script>
     import { Breadcrumbs } from "$lib/ui/breadcrumbs";
-    import { fly } from "svelte/transition";
+    import { Card } from "$lib/ui/card";
     import { translate } from "$lib/translation";
+    import { fly } from "svelte/transition";
 
     /**
      * @typedef {Object} Props
@@ -11,7 +12,7 @@
      * @property {string} file File to which this alert pertains
      * @property {string} element Element to which this alert pertains
      * @property {(evt: PointerEvent, target: string) => {}} onnavigate Function to call when a breadcrumb is clicked on
-     * 
+     *
      * @type {Props}
      */
     let {
@@ -24,63 +25,42 @@
     } = $props()
 </script>
 
-<div 
-    class=alert
-    transition:fly
+<Card
+    transition={fly}
 >
-    <header>
+    {#snippet header()}
         <h3>
             {translate("{} Alert").replace("{}", category)}
         </h3>
-        <code 
+        <code
             style:color=var(--outline)
         >
             #{code}
         </code>
-    </header>
+    {/snippet}
+
     <span>
         {message}
     </span>
-    <a 
+    <a
         href="https://docs.psychopy.org/alerts/{code}.html"
         target="_blank"
     >
         {translate("More info")}
     </a>
 
-    <footer>
-        <Breadcrumbs 
+    {#snippet footer()}
+        <Breadcrumbs
             experiment={file}
             element={element}
             onnavigate={onnavigate}
         />
-    </footer>
-    
-</div>
+    {/snippet}
+</Card>
 
 <style>
-    .alert {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: .5rem;
-        padding: 1rem;
-        border-radius: .5rem;
-        background-color: var(--base);
-        border: 1px solid var(--overlay);
-        
-    }
-    .alert header {
-        display: grid;
-        grid-template-columns: 1fr min-content;
-        align-items: start;
-    }
     h3 {
         margin-top: 0;
         margin-bottom: .5rem;
-    }
-    .alert footer {
-        border-top: 1px solid var(--overlay);
-        padding-top: .5rem;
     }
 </style>
