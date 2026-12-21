@@ -81,7 +81,7 @@ async function fileSave(script = current.pages[current.tab]) {
     if (!script.file?.file) {
         return fileSaveAs(script)
     }
-    return saveScript(script, script.file)
+    return saveScript(script)
 }
 
 async function fileSaveAs(script = current.pages[current.tab]) {
@@ -97,11 +97,7 @@ async function fileSaveAs(script = current.pages[current.tab]) {
         ],
         script.file?.file || "untitled.py"
     )
-    if (!file?.file || !(await saveScript(script, file))) {
-        return false
-    }
-    script.file = file
-    return true
+    return file?.file ? saveScript(script, file) : false
 }
 
 function quit() {
@@ -196,7 +192,7 @@ export default {
     save: new Callback(
         fileSave,
         () => Object.values(current.pages).length === 0 ||
-            (!current.pages[current.tab]?.canUndo && current.pages[current.tab]?.file?.file),
+            (!current.pages[current.tab]?.hasUnsavedChanges && current.pages[current.tab]?.file?.file),
         "save"
     ),
     saveAs: new Callback(
