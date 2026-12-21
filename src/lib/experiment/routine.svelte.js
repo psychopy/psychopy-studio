@@ -37,23 +37,22 @@ export class Routine {
         } else {
             increment = 100;
         }
-        // work out duration to last increment
-        let last_increment = Math.floor(this.visualStop / increment) * increment;
-        // work out ticks for timeline grid
-        var ticks = [];
-        for (let tick = 0; tick <= last_increment - increment; tick += increment) {
-            ticks.push({
-                label: Math.round((tick + increment) * 100) / 100,
+        const totalTicks = this.visualStop / increment;
+        // Treat a duration within floating-point precision of a full tick as exact.
+        const wholeTicks = Math.floor(totalTicks + Number.EPSILON * totalTicks);
+        const remainder = Math.max(0, totalTicks - wholeTicks);
+        const labels = [];
+        for (let index = 1; index <= wholeTicks; index++) {
+            labels.push({
+                label: Math.round(index * increment * 100) / 100,
                 proportion: 1
             });
         }
-        // work out remainder for last section
-        let remainder = (this.visualStop - last_increment) / increment;
 
-        return {
-            labels: ticks,
-            remainder: remainder
-        };
+        const gridTemplateColumns = wholeTicks
+            ? `repeat(${wholeTicks}, minmax(0, 1fr)) minmax(0, ${remainder}fr)`
+            : '1fr';
+        return { labels, gridTemplateColumns };
     });
 
     name = $derived.by(() => {

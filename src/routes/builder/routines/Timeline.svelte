@@ -7,7 +7,7 @@
 
 <div class=comp-name></div>
 <div class=comp-overshoot-timeline></div>
-<div class=comp-timeline style="grid-template-columns: repeat({routine.visualTicks ? routine.visualTicks.labels.length : 0}, 1fr) {routine.visualTicks.remainder}fr;">
+<div class=comp-timeline style:grid-template-columns={routine.visualTicks.gridTemplateColumns}>
     {#each routine.visualTicks.labels as tick}
     <div class=comp-timeline-tick id="timeline-label-{tick.label}">
         <label 

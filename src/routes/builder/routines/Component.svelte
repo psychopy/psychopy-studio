@@ -97,7 +97,7 @@
 <div 
     class=comp-timeline 
     id={component.params['name'].val} 
-    style:grid-template-columns="repeat({component.routine.visualTicks.labels.length}, 1fr) {component.routine.visualTicks.remainder}fr;"
+    style:grid-template-columns={component.routine.visualTicks.gridTemplateColumns}
     style:grid-row-start={component.index + 3}
     draggable={true} 
     onclick={() => {
