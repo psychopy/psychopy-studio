@@ -64,33 +64,44 @@ async function revealFolder() {
     }
 }
 
-async function fileSave() {
-    // if no file yet, save as instead
-    if (!current.pages[current.tab]?.file?.file) {
-        return fileSaveAs()
+async function saveScript(script, file) {
+    try {
+        await script.toFile(file)
+        return true
+    } catch (error) {
+        current.saveError = error?.message || String(error)
+        return false
     }
-    // save
-    current.pages[current.tab].toFile(current.pages[current.tab].file)    
 }
 
-async function fileSaveAs() {
-    // open file browser
+async function fileSave(script = current.pages[current.tab]) {
+    if (!script) {
+        return false
+    }
+    if (!script.file?.file) {
+        return fileSaveAs(script)
+    }
+    return saveScript(script, script.file)
+}
+
+async function fileSaveAs(script = current.pages[current.tab]) {
+    if (!script) {
+        return false
+    }
+    // Open the picker for the script selected when Save As was invoked.
     let file = await browseFileSave(
         [
             { description: translate("Python Scripts"), accept: {"text/x-python-code": [".py"]} },
             { description: translate("JavaScript Scripts"), accept: {"text/javascript": [".js"]} },
             { description: translate("Data Files"), accept: {"text/csv": [".csv"], "application/json": [".json"]}},
         ],
-        current.pages[current.tab]?.file?.file || "untitled.py"
+        script.file?.file || "untitled.py"
     )
-    // abort if no file
-    if (file === undefined) {
-        return
+    if (!file?.file || !(await saveScript(script, file))) {
+        return false
     }
-    // set file
-    current.pages[current.tab].file = file
-    // save
-    await fileSave()
+    script.file = file
+    return true
 }
 
 function quit() {
@@ -138,14 +149,11 @@ async function runPython(version) {
     if (!python) {
         return
     }
-    if (current.pages[current.tab]) {
-        // save script
-        await fileSave()
-        // focus stdout
+    const script = current.pages[current.tab]
+    if (script && await fileSave(script)) {
         current.shelltab = "stdout"
-        // run script
-        await current.pages[current.tab].runPython(version)
-    }    
+        await script.runPython(version)
+    }
 
     return true
 }

@@ -18,6 +18,7 @@
     import SetupPython from "$lib/python/SetupPython.svelte";
     import TipsDialog from '$lib/dialogs/tips/TipsDialog.svelte';
     import { translate } from "$lib/translation";
+    import { MessageDialog } from "$lib/ui/dialog";
     
 
     // reference current in context for ease of access
@@ -146,6 +147,17 @@
         categories={["general", "coder", "silly"]}
         bind:shown={current.tip.shown}
     />
+
+    <MessageDialog
+        title={translate("Could not save script")}
+        buttons={["OK"]}
+        bind:shown={
+            () => current.saveError !== undefined,
+            shown => { if (!shown) current.saveError = undefined }
+        }
+    >
+        {current.saveError}
+    </MessageDialog>
 
     <!-- this will setup themeing -->
     <Theme />

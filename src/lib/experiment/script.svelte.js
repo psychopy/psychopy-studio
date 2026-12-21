@@ -86,17 +86,12 @@ export class Script {
      * Write the current contents of this script to a file
      */
     async toFile(file) {
-        // parse to object if needed
-        if (typeof file === "string") {
-            file = parsePath(file)
+        const content = this.content;
+        await writeFile(file, content);
+        // Keep the Save action available if the script changed during the write.
+        if (this.content === content) {
+            this.canUndo = false;
         }
-        // if we were keeping track of history, clear it now
-        this.canUndo = false
-        // write content to file
-        writeFile(
-            $state.snapshot(this.file.file),
-            $state.snapshot(this.content)
-        )
     }
 
     /**

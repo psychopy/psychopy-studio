@@ -248,16 +248,15 @@ export async function writeFile(file, content) {
     }
     // write content to file
     if (electron) {
-        electron.files.save(
-            file.file, 
-            content
-        )
+        await electron.files.save(file.file, content);
     } else {
-        // get file writable from handle
-        let writable = await file.handle.createWritable();
-        // write to file
-        writable.seek(0);
-        writable.write(content);
-        writable.close();
+        const writable = await file.handle.createWritable();
+        try {
+            await writable.write(content);
+            await writable.close();
+        } catch (error) {
+            await writable.abort().catch(() => {});
+            throw error;
+        }
     }
 }
