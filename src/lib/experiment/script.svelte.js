@@ -8,6 +8,9 @@ export class Script {
     file = $state();
     // text content of this script
     content = $state.raw("");
+    #savedContent = $state.raw("");
+    hasUnsavedChanges = $derived(this.content !== this.#savedContent);
+    #pendingSave = Promise.resolve();
     // these are only relevant if script is open in an editor
     canUndo = $state.raw(false)
     canRedo = $state.raw(false)
@@ -85,18 +88,20 @@ export class Script {
     /**
      * Write the current contents of this script to a file
      */
-    async toFile(file) {
-        // parse to object if needed
-        if (typeof file === "string") {
-            file = parsePath(file)
-        }
-        // if we were keeping track of history, clear it now
-        this.canUndo = false
-        // write content to file
-        writeFile(
-            $state.snapshot(this.file.file),
-            $state.snapshot(this.content)
-        )
+    toFile(file) {
+        const content = this.content;
+        const save = this.#pendingSave.then(async () => {
+            let destination = file ?? this.file;
+            if (typeof destination === "string") {
+                destination = parsePath(destination);
+            }
+            await writeFile(destination, content);
+            this.file = destination;
+            this.#savedContent = content;
+        });
+        // A rejected write should not block later saves.
+        this.#pendingSave = save.catch(() => {});
+        return save;
     }
 
     /**
@@ -109,6 +114,7 @@ export class Script {
         }
         // load content from file
         this.content = await readFile(file)
+        this.#savedContent = this.content
         // store file
         this.file = file
     }

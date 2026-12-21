@@ -16,6 +16,7 @@ export let current = $state({
     ],
     tab: 0,
     shelltab: "stdout",
+    saveError: undefined,
     navigationtab: "outline",
     directory: undefined,
     openFile: async file => {
