@@ -28,6 +28,8 @@ export class PythonVenv {
         this.psychojs = {}
         // promise for setup in progress, if any
         this.settingUp = undefined
+        // keep track of whether we've done setup this session
+        this.hasSetupThisSession = false
     }
 
     /**
@@ -193,6 +195,7 @@ export class PythonVenv {
         if (!this.settingUp) {
             this.settingUp = this._setup(prerelease).finally(() => {
                 this.settingUp = undefined
+                this.hasSetupThisSession = true
             })
         }
         return this.settingUp
