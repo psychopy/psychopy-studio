@@ -93,6 +93,7 @@ const python = {
   },
   venv: {
     setup: (venv, prerelease=false) => ipcRenderer.invoke("python.venv.setup", venv, prerelease).then(resp => resp),
+    hasSetupThisSession: (venv) => ipcRenderer.invoke("python.venv.hasSetupThisSession", venv).then(resp => resp),
     executable: (venv) => ipcRenderer.invoke("python.venv.executable", venv).then(resp => resp),
     installPackage: (venv, name, version=undefined) => ipcRenderer.invoke("python.venv.installPackage", venv, name, version).then(resp => resp),
     uninstallPackage: (venv, name) => ipcRenderer.invoke("python.venv.uninstallPackage", venv, name).then(resp => resp),

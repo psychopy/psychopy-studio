@@ -202,8 +202,12 @@ export async function installPsychoPy(version=undefined, forceReinstall=false) {
     } catch {}
     // do we already have psychopy?
     let hasPsychoPy = await python.venv.getPackages(version).then(checkPackages)
+    // if in a dogfood release, always install on open (but only once)
+    if (prerelease && version !== "dev") {
+        hasPsychoPy = hasPsychoPy && await python.venv.hasSetupThisSession(version)
+    }
     // if installed and not forcing a reinstall, do nothing
-    if (!forceReinstall && !(prerelease && version !== "dev") && hasPsychoPy) {
+    if (!forceReinstall && hasPsychoPy) {
         return hasPsychoPy
     }
     // open dialog to show progress

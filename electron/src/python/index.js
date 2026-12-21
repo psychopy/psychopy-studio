@@ -28,6 +28,7 @@ export const handlers = {
     },
     venv: {
         setup: ipcMain.handle("python.venv.setup", async (evt, venv, prerelease=undefined) => (await getVenv(venv)).setup(prerelease)),
+        hasSetupThisSession: ipcMain.handle("python.venv.hasSetupThisSession", async (evt, venv) => (await getVenv(venv)).hasSetupThisSession),
         executable: ipcMain.handle("python.venv.executable", async (evt, venv) => (await getVenv(venv)).executable),
         installPackage: ipcMain.handle("python.venv.installPackage", async (evt, venv, name, version=undefined) => (await getVenv(venv)).installPackage(name, version)),
         uninstallPackage: ipcMain.handle("python.venv.uninstallPackage", async (evt, venv, name) => (await getVenv(venv)).uninstallPackage(name)),
