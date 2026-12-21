@@ -66,7 +66,8 @@ const electron = {
   state: {
     updateFrame: (details) => ipcRenderer.invoke("electron.state.updateFrame", details).then(resp => resp),
     setProfiles: (key, value) => ipcRenderer.invoke("electron.state.setProfiles", key, value).then(resp => resp),
-    getProfiles: () => ipcRenderer.sendSync("electron.state.getProfiles")
+    getProfiles: () => ipcRenderer.sendSync("electron.state.getProfiles"),
+    getLastDate: () => ipcRenderer.sendSync("electron.state.getLastDate")
   },
   system: {
     requestKeyboardAccess: () => ipcRenderer.invoke("electron.system.requestKeyboardAccess").then(resp => resp),
